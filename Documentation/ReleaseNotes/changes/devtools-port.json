@@ -60,6 +60,15 @@
         "mac",
         "ios"
       ]
+    },
+    {
+      "id": "devtools-port-blank-frame-origin",
+      "category": "internal",
+      "message": "Report a blank frame's origin as its page's over the DevTools port, where clients refused the page",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
     }
   ]
 }
