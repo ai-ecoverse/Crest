@@ -150,7 +150,8 @@ public sealed class DevicePlatform {
             requiresMainFrameForElementPicker: false,
             opensInspectorNetworkPanel: true,
             supportsFullPageCapture: true,
-            supportsFailureCapture: true));
+            supportsFailureCapture: true),
+        offersDevToolsPort: true);
 
     /// iPhone and iPad hold on under warning pressure and give back one page
     /// under critical pressure. Beyond that the system reclaims WebKit's page
@@ -296,7 +297,8 @@ public sealed class DevicePlatform {
             requiresMainFrameForElementPicker: false,
             opensInspectorNetworkPanel: false,
             supportsFullPageCapture: false,
-            supportsFailureCapture: false));
+            supportsFailureCapture: false),
+        offersDevToolsPort: true);
 
     /// A Windows PC runs Crest's Chromium as the Mac does, so it gives back
     /// pages under pressure as the Mac does and its windows share one set of
@@ -473,6 +475,11 @@ public sealed class DevicePlatform {
     /// Whether agents the person runs on the device, such as coding agents,
     /// may use Crest. The core's own rule, which no platform reads.
     internal bool OffersAgents { get; }
+
+    /// Whether the person may turn on the DevTools port, which lets an agent
+    /// running in an allowed website drive their open tabs. The core's own
+    /// rule, which no platform reads.
+    internal bool OffersDevToolsPort { get; }
 
     /// The `!#if` tokens that hold on this platform in the filter lists the
     /// core prepares, beside its engine's own. The core's own rule, which no
@@ -762,7 +769,7 @@ public sealed class DevicePlatform {
         TabRules tabs,
         PeekRules peek,
         PaletteRules palette,
-        PageRules pages, bool verifiesSpaceProtection = false) {
+        PageRules pages, bool verifiesSpaceProtection = false, bool offersDevToolsPort = false) {
         Name = name;
         VerifiesSpaceProtection = verifiesSpaceProtection;
         PublishesSiteControlDocuments = publishesSiteControlDocuments;
@@ -770,6 +777,7 @@ public sealed class DevicePlatform {
         ImportsBrowsers = importsBrowsers;
         SharesPagesAcrossWindows = sharesPagesAcrossWindows;
         OffersAgents = offersAgents;
+        OffersDevToolsPort = offersDevToolsPort;
         FilterConditions = filterConditions;
         EngineConditions = engineConditions;
         DownloadDestinations = downloadDestinations;

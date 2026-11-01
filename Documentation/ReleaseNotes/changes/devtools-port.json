@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "id": "devtools-port",
+      "category": "new",
+      "message": "Turn on a DevTools port so an agent running in an allowed website can control your open tabs.",
+      "platforms": ["mac", "ios"]
+    }
+  ]
+}

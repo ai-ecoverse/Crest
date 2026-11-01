@@ -164,7 +164,7 @@ public sealed class SettingsDestination {
         symbol: "sparkles",
         color: Butter,
         placement: SettingsSidebarPlacement.Trailing,
-        supportedOn: platform => platform.OffersAgents);
+        supportedOn: platform => platform.OffersAgents || platform.OffersDevToolsPort);
 
     public static readonly SettingsDestination Advanced = new(
         name: "advanced",

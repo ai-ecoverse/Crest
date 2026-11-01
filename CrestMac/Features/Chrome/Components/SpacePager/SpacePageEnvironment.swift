@@ -11,6 +11,7 @@ struct SpacePageObjects {
     let passkeyAccess: BrowserPasskeyAccessController?
     let softwareUpdates: BrowserSoftwareUpdateService?
     let agentEndpoint: BrowserAgentEndpointStatus?
+    let devTools: BrowserMacDevTools?
     let core: CrestCore?
     let sidebarBands: SpaceSidebarBands?
 }
@@ -32,6 +33,7 @@ struct SpacePageEnvironment: DynamicProperty {
     @Environment(BrowserPasskeyAccessController.self) private var passkeyAccess: BrowserPasskeyAccessController?
     @Environment(BrowserSoftwareUpdateService.self) private var softwareUpdates: BrowserSoftwareUpdateService?
     @Environment(BrowserAgentEndpointStatus.self) private var agentEndpoint: BrowserAgentEndpointStatus?
+    @Environment(BrowserMacDevTools.self) private var devTools: BrowserMacDevTools?
     @Environment(CrestCore.self) private var core: CrestCore?
     @Environment(\.spaceSidebarBands) private var sidebarBands
 
@@ -41,6 +43,6 @@ struct SpacePageEnvironment: DynamicProperty {
         SpacePageObjects(
             sidebarInteraction: sidebarInteraction, extensionSidePanel: extensionSidePanel,
             downloadFeedback: downloadFeedback, passkeyAccess: passkeyAccess, softwareUpdates: softwareUpdates,
-            agentEndpoint: agentEndpoint, core: core, sidebarBands: sidebarBands)
+            agentEndpoint: agentEndpoint, devTools: devTools, core: core, sidebarBands: sidebarBands)
     }
 }
