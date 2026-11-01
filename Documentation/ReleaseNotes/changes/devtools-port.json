@@ -17,6 +17,15 @@
         "mac",
         "ios"
       ]
+    },
+    {
+      "id": "devtools-port-error-text",
+      "category": "internal",
+      "message": "Report a script error's message over the DevTools port, which WebKit's stack leaves out",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
     }
   ]
 }
