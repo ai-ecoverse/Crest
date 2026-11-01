@@ -66,6 +66,7 @@ extension MobileBrowserPage: WKNavigationDelegate {
         if let url = webView.url { reporter.committed(url) }
         zoomSession.committed(webView.url)
         WebKitDevToolsDocument.documentCommitted(in: webView)
+        updateVaultStore()
         if let script = DevToolsPin.shared.clientScript(for: webView.url) {
             webView.evaluateJavaScript(script, completionHandler: nil)
         }

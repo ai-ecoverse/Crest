@@ -26,6 +26,14 @@
         "mac",
         "ios"
       ]
+    },
+    {
+      "id": "vault-store",
+      "category": "internal",
+      "message": "Keep a web vault's records across launches on iOS, sealed per Space and origin with a key in the Keychain",
+      "platforms": [
+        "ios"
+      ]
     }
   ]
 }
