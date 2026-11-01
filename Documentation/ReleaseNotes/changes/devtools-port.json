@@ -69,6 +69,15 @@
         "mac",
         "ios"
       ]
+    },
+    {
+      "id": "devtools-port-unreachable-frame-origin",
+      "category": "internal",
+      "message": "Report no origin over the DevTools port for a blank frame the page can't reach",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
     }
   ]
 }
