@@ -4,11 +4,12 @@ import WebKit
 
 /// The DevTools port on iPhone and iPad: what it exposes, and its life. A page
 /// of an allowed origin drives other tabs through it, so it serves that page
-/// over TLS. It is off at every launch: it hands whoever holds the token the
-/// logged-in sessions of the Spaces on screen, so it lasts only as long as the
-/// person keeps it on. What it never shows: a private window, a locked Space, a
-/// Space no window shows, and pages of an allowed origin, which are the
-/// clients' own.
+/// over TLS. It hands whoever holds the token the logged-in sessions of the
+/// Spaces on screen, so it lasts only as long as the person keeps it on: it is
+/// on for a fresh install and opens at launch until they turn it off, which
+/// Crest remembers across launches, as it does turning it back on. What it
+/// never shows: a private window, a locked Space, a Space no window shows, and
+/// pages of an allowed origin, which are the clients' own.
 @Observable
 @MainActor
 final class MobileBrowserDevTools: DevToolsBrowsing {
@@ -16,6 +17,8 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
 
     private static let allowedOriginsKey = "devTools.allowedOrigins"
     private static let defaultOrigins = ["https://www.sliccy.ai"]
+    /// Whether the person left the port on, which it is until they turn it off.
+    private static let isOnKey = "devTools.isOn"
     /// How often pages a client depends on are put back in a window.
     private static let parkingInterval: Duration = .seconds(1)
 
@@ -101,7 +104,19 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
 
     // MARK: - Actions - Lifecycle
 
+    /// Opens the port as Crest launches, when the person left it on or never
+    /// turned it off. A validation run that opens it itself is left to it.
+    func openAtLaunch() {
+        #if DEBUG
+            guard ProcessInfo.processInfo.environment["CREST_DEVTOOLS_PORT"] == nil else { return }
+        #endif
+        guard UserDefaults.standard.object(forKey: Self.isOnKey) as? Bool ?? true else { return }
+        Task { await start() }
+    }
+
+    /// Turns the port on or off, and remembers the choice for later launches.
     func setOn(_ isOn: Bool) {
+        UserDefaults.standard.set(isOn, forKey: Self.isOnKey)
         if isOn {
             Task { await start() }
         } else {

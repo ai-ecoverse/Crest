@@ -68,7 +68,7 @@ private final class BrowserMobileApplication {
     /// installed launch watches them; an isolated launch keeps its residency
     /// exactly where a test put it, and hears only UIKit's memory warning.
     let memoryPressure: BrowserMemoryPressureMonitor
-    /// The DevTools port a person can turn on in Settings.
+    /// The DevTools port, on until the person turns it off in Settings.
     let devTools: MobileBrowserDevTools
 
     init() throws {
@@ -205,6 +205,8 @@ private final class BrowserMobileApplication {
         if !usesIsolatedLaunch { memoryPressure.start() }
         self.memoryPressure = memoryPressure
         usesEphemeralWebsiteDataStores = usesIsolatedLaunch
+        // The port opens at launch unless the person turned it off.
+        if presentsInstalledApplicationUI { devTools.openAtLaunch() }
     }
 
     func windowContent(id windowID: UUID) -> some View {

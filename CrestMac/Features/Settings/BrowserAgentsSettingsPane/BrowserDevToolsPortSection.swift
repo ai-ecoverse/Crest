@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Turns on the DevTools port, says how to reach it, and which websites may.
+/// Turns the DevTools port on or off, says how to reach it, and which websites may.
 struct BrowserDevToolsPortSection: View {
     @Environment(BrowserMacDevTools.self) private var devTools
     @State private var newOrigin = ""

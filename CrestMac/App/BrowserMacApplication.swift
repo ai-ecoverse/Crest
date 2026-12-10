@@ -27,7 +27,7 @@ final class BrowserMacApplication {
     /// Whether agents can reach Crest now: the agent service keeps it and
     /// settings show it.
     let agentEndpoint = BrowserAgentEndpointStatus()
-    /// The DevTools port a person can turn on in Settings.
+    /// The DevTools port, on until the person turns it off in Settings.
     private(set) lazy var devTools = BrowserMacDevTools(application: self)
     let shortcuts: BrowserShortcutStore
     let spaceSettingsPresentation: BrowserSpaceSettingsPresentationState
