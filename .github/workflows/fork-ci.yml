@@ -3,8 +3,8 @@ name: Fork CI
 # ai-ecoverse's checks for this fork. The workflows inherited from upstream
 # Crest stay in the tree but are disabled here, since they need upstream's
 # runners. The shared pipeline runs the Linux checks (npm run lint and
-# npm test) and the Claude and Codex reviews; the Apple jobs build the apps on
-# GitHub's Xcode 27 runners.
+# npm test) and the Claude and Codex reviews on the org's cloud-run-job
+# runners; the Apple jobs build the apps on GitHub's Xcode 27 runners.
 
 on:
   pull_request:
@@ -29,8 +29,6 @@ jobs:
     uses: ai-ecoverse/slicc-shared-web/.github/workflows/pipeline.yml@v3.11.2
     secrets: inherit
     with:
-      runs-on: ubuntu-latest
-      light-runs-on: ubuntu-latest
       timeout-minutes: 30
       review-timeout-minutes: 90
       shards: 1
