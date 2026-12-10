@@ -6,9 +6,9 @@ import { WireReader, WireWriter } from "./wire";
 import { type PluralForms, TextFormat } from "./TextFormat";
 
 /** SHA-256 of the canonical contract schema, which the core refuses any other than. */
-export const fingerprint = Uint8Array.of(0xc8, 0x95, 0xd0, 0xcf, 0x3a, 0x00, 0xc4, 0x32, 0x8a, 0x25, 0x57, 0xda, 0x2f, 0x12, 0x06, 0xc5, 0xb8, 0xf2, 0x52, 0x8e, 0x21, 0xae, 0xd2, 0xba, 0x8a, 0x7f, 0xc7, 0x2a, 0xb0, 0x82, 0xc1, 0x5c);
+export const fingerprint = Uint8Array.of(0x7c, 0x58, 0x15, 0x9d, 0x81, 0x8a, 0x1d, 0xa8, 0xa0, 0x9b, 0xb3, 0x9e, 0x86, 0xfd, 0x47, 0x51, 0x6b, 0x74, 0x67, 0xa5, 0x3a, 0x4e, 0xb2, 0xf0, 0x9d, 0x8b, 0xb7, 0x13, 0xf3, 0x7e, 0xb2, 0xec);
 /** SHA-256 of the engine contract alone, which an engine binding registers with. */
-export const engineFingerprint = Uint8Array.of(0xea, 0x3e, 0xd0, 0xd9, 0x77, 0x59, 0x8d, 0x98, 0x86, 0x78, 0x71, 0xe1, 0x27, 0xfc, 0x1f, 0x9a, 0x36, 0x48, 0x11, 0xa2, 0x8c, 0xc9, 0x69, 0x8d, 0xd1, 0xa8, 0x6f, 0xea, 0x11, 0x94, 0xc9, 0xba);
+export const engineFingerprint = Uint8Array.of(0x3c, 0x3e, 0xc9, 0xdb, 0x21, 0xb7, 0x16, 0x8a, 0x82, 0xa3, 0x1e, 0x19, 0xb5, 0xc3, 0xfa, 0xb2, 0xdd, 0x66, 0x25, 0x1a, 0x2a, 0xf4, 0xc1, 0x83, 0x3d, 0xfc, 0x66, 0xac, 0x0b, 0x80, 0x73, 0x42);
 
 // Enums
 
@@ -13996,6 +13996,15 @@ export function ClosePageAsked(fields: Omit<ClosePageAsked, "$kind">): ClosePage
     return { $kind: "ClosePageAsked", ...fields };
 }
 
+export interface ClosePageDevTools {
+    readonly $kind: "ClosePageDevTools";
+    readonly pageId: string;
+    readonly sessionId: string;
+}
+export function ClosePageDevTools(fields: Omit<ClosePageDevTools, "$kind">): ClosePageDevTools {
+    return { $kind: "ClosePageDevTools", ...fields };
+}
+
 export interface ClosePreparationUnderway {
     readonly $kind: "ClosePreparationUnderway";
     readonly requestId: string;
@@ -19612,6 +19621,15 @@ export function OpenPage(fields: Omit<OpenPage, "$kind">): OpenPage {
     return { $kind: "OpenPage", ...fields };
 }
 
+export interface OpenPageDevTools {
+    readonly $kind: "OpenPageDevTools";
+    readonly pageId: string;
+    readonly sessionId: string;
+}
+export function OpenPageDevTools(fields: Omit<OpenPageDevTools, "$kind">): OpenPageDevTools {
+    return { $kind: "OpenPageDevTools", ...fields };
+}
+
 export interface OpenPrivateWindow {
     readonly $kind: "OpenPrivateWindow";
     readonly initialUrl: string | null;
@@ -19895,6 +19913,25 @@ export interface PageCreationFailed {
 }
 export function PageCreationFailed(fields: Omit<PageCreationFailed, "$kind">): PageCreationFailed {
     return { $kind: "PageCreationFailed", ...fields };
+}
+
+export interface PageDevToolsClosed {
+    readonly $kind: "PageDevToolsClosed";
+    readonly pageId: string;
+    readonly sessionId: string;
+}
+export function PageDevToolsClosed(fields: Omit<PageDevToolsClosed, "$kind">): PageDevToolsClosed {
+    return { $kind: "PageDevToolsClosed", ...fields };
+}
+
+export interface PageDevToolsMessage {
+    readonly $kind: "PageDevToolsMessage";
+    readonly pageId: string;
+    readonly sessionId: string;
+    readonly message: string;
+}
+export function PageDevToolsMessage(fields: Omit<PageDevToolsMessage, "$kind">): PageDevToolsMessage {
+    return { $kind: "PageDevToolsMessage", ...fields };
 }
 
 export interface PageExported {
@@ -22863,6 +22900,16 @@ export interface SelectionToSpaceChoice {
 }
 export function SelectionToSpaceChoice(fields: Omit<SelectionToSpaceChoice, "$kind">): SelectionToSpaceChoice {
     return { $kind: "SelectionToSpaceChoice", ...fields };
+}
+
+export interface SendPageDevTools {
+    readonly $kind: "SendPageDevTools";
+    readonly pageId: string;
+    readonly sessionId: string;
+    readonly message: string;
+}
+export function SendPageDevTools(fields: Omit<SendPageDevTools, "$kind">): SendPageDevTools {
+    return { $kind: "SendPageDevTools", ...fields };
 }
 
 export interface SendPermission {
@@ -29425,6 +29472,7 @@ export type PageRequest =
     | ChooseShareSource
     | ClickPage
     | CloseInspector
+    | ClosePageDevTools
     | EnterPictureInPicture
     | EvaluateContentScript
     | EvaluatePageScript
@@ -29441,6 +29489,7 @@ export type PageRequest =
     | ObserveAudioSpectrum
     | ObservePageActivity
     | OpenInspector
+    | OpenPageDevTools
     | PageCertificates
     | PageExtensions
     | PageIcon
@@ -29458,6 +29507,7 @@ export type PageRequest =
     | RestoreInteractionState
     | SaveInteractionState
     | ScrollPage
+    | SendPageDevTools
     | SetSitePermission
     | ShowBlockedPopups
     | ShowPage
@@ -29478,6 +29528,7 @@ export interface PageRequestAnswers {
     ChooseShareSource: boolean;
     ClickPage: boolean;
     CloseInspector: boolean;
+    ClosePageDevTools: boolean;
     EnterPictureInPicture: boolean;
     EvaluateContentScript: boolean;
     EvaluatePageScript: boolean;
@@ -29494,6 +29545,7 @@ export interface PageRequestAnswers {
     ObserveAudioSpectrum: boolean;
     ObservePageActivity: boolean;
     OpenInspector: boolean;
+    OpenPageDevTools: boolean;
     PageCertificates: CertificateChain;
     PageExtensions: ExtensionActionList;
     PageIcon: PageIconImage;
@@ -29511,6 +29563,7 @@ export interface PageRequestAnswers {
     RestoreInteractionState: boolean;
     SaveInteractionState: InteractionState;
     ScrollPage: boolean;
+    SendPageDevTools: boolean;
     SetSitePermission: boolean;
     ShowBlockedPopups: boolean;
     ShowPage: boolean;
@@ -29534,6 +29587,7 @@ export interface PageRequestResponder<TContext = void> {
     chooseShareSource?(value: ChooseShareSource, context: TContext): AnswerOfPageRequest<ChooseShareSource> | undefined;
     clickPage?(value: ClickPage, context: TContext): AnswerOfPageRequest<ClickPage> | undefined;
     closeInspector?(value: CloseInspector, context: TContext): AnswerOfPageRequest<CloseInspector> | undefined;
+    closePageDevTools?(value: ClosePageDevTools, context: TContext): AnswerOfPageRequest<ClosePageDevTools> | undefined;
     enterPictureInPicture?(value: EnterPictureInPicture, context: TContext): AnswerOfPageRequest<EnterPictureInPicture> | undefined;
     evaluateContentScript?(value: EvaluateContentScript, context: TContext): AnswerOfPageRequest<EvaluateContentScript> | undefined;
     evaluatePageScript?(value: EvaluatePageScript, context: TContext): AnswerOfPageRequest<EvaluatePageScript> | undefined;
@@ -29550,6 +29604,7 @@ export interface PageRequestResponder<TContext = void> {
     observeAudioSpectrum?(value: ObserveAudioSpectrum, context: TContext): AnswerOfPageRequest<ObserveAudioSpectrum> | undefined;
     observePageActivity?(value: ObservePageActivity, context: TContext): AnswerOfPageRequest<ObservePageActivity> | undefined;
     openInspector?(value: OpenInspector, context: TContext): AnswerOfPageRequest<OpenInspector> | undefined;
+    openPageDevTools?(value: OpenPageDevTools, context: TContext): AnswerOfPageRequest<OpenPageDevTools> | undefined;
     pageCertificates?(value: PageCertificates, context: TContext): AnswerOfPageRequest<PageCertificates> | undefined;
     pageExtensions?(value: PageExtensions, context: TContext): AnswerOfPageRequest<PageExtensions> | undefined;
     pageIcon?(value: PageIcon, context: TContext): AnswerOfPageRequest<PageIcon> | undefined;
@@ -29567,6 +29622,7 @@ export interface PageRequestResponder<TContext = void> {
     restoreInteractionState?(value: RestoreInteractionState, context: TContext): AnswerOfPageRequest<RestoreInteractionState> | undefined;
     saveInteractionState?(value: SaveInteractionState, context: TContext): AnswerOfPageRequest<SaveInteractionState> | undefined;
     scrollPage?(value: ScrollPage, context: TContext): AnswerOfPageRequest<ScrollPage> | undefined;
+    sendPageDevTools?(value: SendPageDevTools, context: TContext): AnswerOfPageRequest<SendPageDevTools> | undefined;
     setSitePermission?(value: SetSitePermission, context: TContext): AnswerOfPageRequest<SetSitePermission> | undefined;
     showBlockedPopups?(value: ShowBlockedPopups, context: TContext): AnswerOfPageRequest<ShowBlockedPopups> | undefined;
     showPage?(value: ShowPage, context: TContext): AnswerOfPageRequest<ShowPage> | undefined;
@@ -29590,6 +29646,7 @@ export abstract class PageRequestResponder<TContext = void> {
             case "ChooseShareSource": return this.chooseShareSource?.(value, context);
             case "ClickPage": return this.clickPage?.(value, context);
             case "CloseInspector": return this.closeInspector?.(value, context);
+            case "ClosePageDevTools": return this.closePageDevTools?.(value, context);
             case "EnterPictureInPicture": return this.enterPictureInPicture?.(value, context);
             case "EvaluateContentScript": return this.evaluateContentScript?.(value, context);
             case "EvaluatePageScript": return this.evaluatePageScript?.(value, context);
@@ -29606,6 +29663,7 @@ export abstract class PageRequestResponder<TContext = void> {
             case "ObserveAudioSpectrum": return this.observeAudioSpectrum?.(value, context);
             case "ObservePageActivity": return this.observePageActivity?.(value, context);
             case "OpenInspector": return this.openInspector?.(value, context);
+            case "OpenPageDevTools": return this.openPageDevTools?.(value, context);
             case "PageCertificates": return this.pageCertificates?.(value, context);
             case "PageExtensions": return this.pageExtensions?.(value, context);
             case "PageIcon": return this.pageIcon?.(value, context);
@@ -29623,6 +29681,7 @@ export abstract class PageRequestResponder<TContext = void> {
             case "RestoreInteractionState": return this.restoreInteractionState?.(value, context);
             case "SaveInteractionState": return this.saveInteractionState?.(value, context);
             case "ScrollPage": return this.scrollPage?.(value, context);
+            case "SendPageDevTools": return this.sendPageDevTools?.(value, context);
             case "SetSitePermission": return this.setSitePermission?.(value, context);
             case "ShowBlockedPopups": return this.showBlockedPopups?.(value, context);
             case "ShowPage": return this.showPage?.(value, context);
@@ -29653,6 +29712,8 @@ export type EnginePresentation =
     | MediaSessionChanged
     | PageCaptured
     | PageContentPainted
+    | PageDevToolsClosed
+    | PageDevToolsMessage
     | PageExported
     | PageInputDelivered
     | PageInteracted
@@ -29700,6 +29761,8 @@ export interface EnginePresentationResponder<TContext = void, TResult = void> {
     mediaSessionChanged?(value: MediaSessionChanged, context: TContext): TResult | undefined;
     pageCaptured?(value: PageCaptured, context: TContext): TResult | undefined;
     pageContentPainted?(value: PageContentPainted, context: TContext): TResult | undefined;
+    pageDevToolsClosed?(value: PageDevToolsClosed, context: TContext): TResult | undefined;
+    pageDevToolsMessage?(value: PageDevToolsMessage, context: TContext): TResult | undefined;
     pageExported?(value: PageExported, context: TContext): TResult | undefined;
     pageInputDelivered?(value: PageInputDelivered, context: TContext): TResult | undefined;
     pageInteracted?(value: PageInteracted, context: TContext): TResult | undefined;
@@ -29749,6 +29812,8 @@ export abstract class EnginePresentationResponder<TContext = void, TResult = voi
             case "MediaSessionChanged": return this.mediaSessionChanged?.(value, context);
             case "PageCaptured": return this.pageCaptured?.(value, context);
             case "PageContentPainted": return this.pageContentPainted?.(value, context);
+            case "PageDevToolsClosed": return this.pageDevToolsClosed?.(value, context);
+            case "PageDevToolsMessage": return this.pageDevToolsMessage?.(value, context);
             case "PageExported": return this.pageExported?.(value, context);
             case "PageInputDelivered": return this.pageInputDelivered?.(value, context);
             case "PageInteracted": return this.pageInteracted?.(value, context);
@@ -34197,48 +34262,51 @@ export function readPageRequest(reader: WireReader): PageRequest {
         case 6: return readChooseShareSource(reader);
         case 7: return readClickPage(reader);
         case 8: return readCloseInspector(reader);
-        case 9: return readEnterPictureInPicture(reader);
-        case 10: return readEvaluateContentScript(reader);
-        case 11: return readEvaluatePageScript(reader);
-        case 12: return readExportPage(reader);
-        case 13: return readExtensionIcons(reader);
-        case 14: return readFindInPage(reader);
-        case 15: return readHasSidePanel(reader);
-        case 16: return readHidePage(reader);
-        case 17: return readHoldPageRendering(reader);
-        case 18: return readHoverPage(reader);
-        case 19: return readLayoutInspector(reader);
-        case 20: return readMovePageToWindow(reader);
-        case 21: return readMuteMediaSession(reader);
-        case 22: return readObserveAudioSpectrum(reader);
-        case 23: return readObservePageActivity(reader);
-        case 24: return readOpenInspector(reader);
-        case 25: return readPageCertificates(reader);
-        case 26: return readPageExtensions(reader);
-        case 27: return readPageIcon(reader);
-        case 28: return readPageInspected(reader);
-        case 29: return readPageMedia(reader);
-        case 30: return readPerformMediaAction(reader);
-        case 31: return readPinnedExtensions(reader);
-        case 32: return readPressKeyInPage(reader);
-        case 33: return readReadPageConsole(reader);
-        case 34: return readReadPageNetwork(reader);
-        case 35: return readRefreshPageIcon(reader);
-        case 36: return readRefreshStoreListing(reader);
-        case 37: return readReloadPage(reader);
-        case 38: return readResetPageScale(reader);
-        case 39: return readRestoreInteractionState(reader);
-        case 40: return readSaveInteractionState(reader);
-        case 41: return readScrollPage(reader);
-        case 42: return readSetSitePermission(reader);
-        case 43: return readShowBlockedPopups(reader);
-        case 44: return readShowPage(reader);
-        case 45: return readStopLoading(reader);
-        case 46: return readStopMediaCapture(reader);
-        case 47: return readStopTabSharing(reader);
-        case 48: return readTypeInPage(reader);
-        case 49: return readWatchPage(reader);
-        case 50: return readZoomPage(reader);
+        case 9: return readClosePageDevTools(reader);
+        case 10: return readEnterPictureInPicture(reader);
+        case 11: return readEvaluateContentScript(reader);
+        case 12: return readEvaluatePageScript(reader);
+        case 13: return readExportPage(reader);
+        case 14: return readExtensionIcons(reader);
+        case 15: return readFindInPage(reader);
+        case 16: return readHasSidePanel(reader);
+        case 17: return readHidePage(reader);
+        case 18: return readHoldPageRendering(reader);
+        case 19: return readHoverPage(reader);
+        case 20: return readLayoutInspector(reader);
+        case 21: return readMovePageToWindow(reader);
+        case 22: return readMuteMediaSession(reader);
+        case 23: return readObserveAudioSpectrum(reader);
+        case 24: return readObservePageActivity(reader);
+        case 25: return readOpenInspector(reader);
+        case 26: return readOpenPageDevTools(reader);
+        case 27: return readPageCertificates(reader);
+        case 28: return readPageExtensions(reader);
+        case 29: return readPageIcon(reader);
+        case 30: return readPageInspected(reader);
+        case 31: return readPageMedia(reader);
+        case 32: return readPerformMediaAction(reader);
+        case 33: return readPinnedExtensions(reader);
+        case 34: return readPressKeyInPage(reader);
+        case 35: return readReadPageConsole(reader);
+        case 36: return readReadPageNetwork(reader);
+        case 37: return readRefreshPageIcon(reader);
+        case 38: return readRefreshStoreListing(reader);
+        case 39: return readReloadPage(reader);
+        case 40: return readResetPageScale(reader);
+        case 41: return readRestoreInteractionState(reader);
+        case 42: return readSaveInteractionState(reader);
+        case 43: return readScrollPage(reader);
+        case 44: return readSendPageDevTools(reader);
+        case 45: return readSetSitePermission(reader);
+        case 46: return readShowBlockedPopups(reader);
+        case 47: return readShowPage(reader);
+        case 48: return readStopLoading(reader);
+        case 49: return readStopMediaCapture(reader);
+        case 50: return readStopTabSharing(reader);
+        case 51: return readTypeInPage(reader);
+        case 52: return readWatchPage(reader);
+        case 53: return readZoomPage(reader);
         default: throw new Error(`Unknown PageRequest tag ${tag}.`);
     }
 }
@@ -34254,48 +34322,51 @@ export function writePageRequest(writer: WireWriter, value: PageRequest): void {
         case "ChooseShareSource": writer.writeTag(6); writeChooseShareSource(writer, value); break;
         case "ClickPage": writer.writeTag(7); writeClickPage(writer, value); break;
         case "CloseInspector": writer.writeTag(8); writeCloseInspector(writer, value); break;
-        case "EnterPictureInPicture": writer.writeTag(9); writeEnterPictureInPicture(writer, value); break;
-        case "EvaluateContentScript": writer.writeTag(10); writeEvaluateContentScript(writer, value); break;
-        case "EvaluatePageScript": writer.writeTag(11); writeEvaluatePageScript(writer, value); break;
-        case "ExportPage": writer.writeTag(12); writeExportPage(writer, value); break;
-        case "ExtensionIcons": writer.writeTag(13); writeExtensionIcons(writer, value); break;
-        case "FindInPage": writer.writeTag(14); writeFindInPage(writer, value); break;
-        case "HasSidePanel": writer.writeTag(15); writeHasSidePanel(writer, value); break;
-        case "HidePage": writer.writeTag(16); writeHidePage(writer, value); break;
-        case "HoldPageRendering": writer.writeTag(17); writeHoldPageRendering(writer, value); break;
-        case "HoverPage": writer.writeTag(18); writeHoverPage(writer, value); break;
-        case "LayoutInspector": writer.writeTag(19); writeLayoutInspector(writer, value); break;
-        case "MovePageToWindow": writer.writeTag(20); writeMovePageToWindow(writer, value); break;
-        case "MuteMediaSession": writer.writeTag(21); writeMuteMediaSession(writer, value); break;
-        case "ObserveAudioSpectrum": writer.writeTag(22); writeObserveAudioSpectrum(writer, value); break;
-        case "ObservePageActivity": writer.writeTag(23); writeObservePageActivity(writer, value); break;
-        case "OpenInspector": writer.writeTag(24); writeOpenInspector(writer, value); break;
-        case "PageCertificates": writer.writeTag(25); writePageCertificates(writer, value); break;
-        case "PageExtensions": writer.writeTag(26); writePageExtensions(writer, value); break;
-        case "PageIcon": writer.writeTag(27); writePageIcon(writer, value); break;
-        case "PageInspected": writer.writeTag(28); writePageInspected(writer, value); break;
-        case "PageMedia": writer.writeTag(29); writePageMedia(writer, value); break;
-        case "PerformMediaAction": writer.writeTag(30); writePerformMediaAction(writer, value); break;
-        case "PinnedExtensions": writer.writeTag(31); writePinnedExtensions(writer, value); break;
-        case "PressKeyInPage": writer.writeTag(32); writePressKeyInPage(writer, value); break;
-        case "ReadPageConsole": writer.writeTag(33); writeReadPageConsole(writer, value); break;
-        case "ReadPageNetwork": writer.writeTag(34); writeReadPageNetwork(writer, value); break;
-        case "RefreshPageIcon": writer.writeTag(35); writeRefreshPageIcon(writer, value); break;
-        case "RefreshStoreListing": writer.writeTag(36); writeRefreshStoreListing(writer, value); break;
-        case "ReloadPage": writer.writeTag(37); writeReloadPage(writer, value); break;
-        case "ResetPageScale": writer.writeTag(38); writeResetPageScale(writer, value); break;
-        case "RestoreInteractionState": writer.writeTag(39); writeRestoreInteractionState(writer, value); break;
-        case "SaveInteractionState": writer.writeTag(40); writeSaveInteractionState(writer, value); break;
-        case "ScrollPage": writer.writeTag(41); writeScrollPage(writer, value); break;
-        case "SetSitePermission": writer.writeTag(42); writeSetSitePermission(writer, value); break;
-        case "ShowBlockedPopups": writer.writeTag(43); writeShowBlockedPopups(writer, value); break;
-        case "ShowPage": writer.writeTag(44); writeShowPage(writer, value); break;
-        case "StopLoading": writer.writeTag(45); writeStopLoading(writer, value); break;
-        case "StopMediaCapture": writer.writeTag(46); writeStopMediaCapture(writer, value); break;
-        case "StopTabSharing": writer.writeTag(47); writeStopTabSharing(writer, value); break;
-        case "TypeInPage": writer.writeTag(48); writeTypeInPage(writer, value); break;
-        case "WatchPage": writer.writeTag(49); writeWatchPage(writer, value); break;
-        case "ZoomPage": writer.writeTag(50); writeZoomPage(writer, value); break;
+        case "ClosePageDevTools": writer.writeTag(9); writeClosePageDevTools(writer, value); break;
+        case "EnterPictureInPicture": writer.writeTag(10); writeEnterPictureInPicture(writer, value); break;
+        case "EvaluateContentScript": writer.writeTag(11); writeEvaluateContentScript(writer, value); break;
+        case "EvaluatePageScript": writer.writeTag(12); writeEvaluatePageScript(writer, value); break;
+        case "ExportPage": writer.writeTag(13); writeExportPage(writer, value); break;
+        case "ExtensionIcons": writer.writeTag(14); writeExtensionIcons(writer, value); break;
+        case "FindInPage": writer.writeTag(15); writeFindInPage(writer, value); break;
+        case "HasSidePanel": writer.writeTag(16); writeHasSidePanel(writer, value); break;
+        case "HidePage": writer.writeTag(17); writeHidePage(writer, value); break;
+        case "HoldPageRendering": writer.writeTag(18); writeHoldPageRendering(writer, value); break;
+        case "HoverPage": writer.writeTag(19); writeHoverPage(writer, value); break;
+        case "LayoutInspector": writer.writeTag(20); writeLayoutInspector(writer, value); break;
+        case "MovePageToWindow": writer.writeTag(21); writeMovePageToWindow(writer, value); break;
+        case "MuteMediaSession": writer.writeTag(22); writeMuteMediaSession(writer, value); break;
+        case "ObserveAudioSpectrum": writer.writeTag(23); writeObserveAudioSpectrum(writer, value); break;
+        case "ObservePageActivity": writer.writeTag(24); writeObservePageActivity(writer, value); break;
+        case "OpenInspector": writer.writeTag(25); writeOpenInspector(writer, value); break;
+        case "OpenPageDevTools": writer.writeTag(26); writeOpenPageDevTools(writer, value); break;
+        case "PageCertificates": writer.writeTag(27); writePageCertificates(writer, value); break;
+        case "PageExtensions": writer.writeTag(28); writePageExtensions(writer, value); break;
+        case "PageIcon": writer.writeTag(29); writePageIcon(writer, value); break;
+        case "PageInspected": writer.writeTag(30); writePageInspected(writer, value); break;
+        case "PageMedia": writer.writeTag(31); writePageMedia(writer, value); break;
+        case "PerformMediaAction": writer.writeTag(32); writePerformMediaAction(writer, value); break;
+        case "PinnedExtensions": writer.writeTag(33); writePinnedExtensions(writer, value); break;
+        case "PressKeyInPage": writer.writeTag(34); writePressKeyInPage(writer, value); break;
+        case "ReadPageConsole": writer.writeTag(35); writeReadPageConsole(writer, value); break;
+        case "ReadPageNetwork": writer.writeTag(36); writeReadPageNetwork(writer, value); break;
+        case "RefreshPageIcon": writer.writeTag(37); writeRefreshPageIcon(writer, value); break;
+        case "RefreshStoreListing": writer.writeTag(38); writeRefreshStoreListing(writer, value); break;
+        case "ReloadPage": writer.writeTag(39); writeReloadPage(writer, value); break;
+        case "ResetPageScale": writer.writeTag(40); writeResetPageScale(writer, value); break;
+        case "RestoreInteractionState": writer.writeTag(41); writeRestoreInteractionState(writer, value); break;
+        case "SaveInteractionState": writer.writeTag(42); writeSaveInteractionState(writer, value); break;
+        case "ScrollPage": writer.writeTag(43); writeScrollPage(writer, value); break;
+        case "SendPageDevTools": writer.writeTag(44); writeSendPageDevTools(writer, value); break;
+        case "SetSitePermission": writer.writeTag(45); writeSetSitePermission(writer, value); break;
+        case "ShowBlockedPopups": writer.writeTag(46); writeShowBlockedPopups(writer, value); break;
+        case "ShowPage": writer.writeTag(47); writeShowPage(writer, value); break;
+        case "StopLoading": writer.writeTag(48); writeStopLoading(writer, value); break;
+        case "StopMediaCapture": writer.writeTag(49); writeStopMediaCapture(writer, value); break;
+        case "StopTabSharing": writer.writeTag(50); writeStopTabSharing(writer, value); break;
+        case "TypeInPage": writer.writeTag(51); writeTypeInPage(writer, value); break;
+        case "WatchPage": writer.writeTag(52); writeWatchPage(writer, value); break;
+        case "ZoomPage": writer.writeTag(53); writeZoomPage(writer, value); break;
         default: throw new Error(`Not a contract PageRequest: ${(value as { $kind: string }).$kind}.`);
     }
 }
@@ -34312,6 +34383,7 @@ export function readPageRequestAnswer<Q extends PageRequest>(question: Q, reader
         case "ChooseShareSource": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "ClickPage": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "CloseInspector": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
+        case "ClosePageDevTools": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "EnterPictureInPicture": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "EvaluateContentScript": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "EvaluatePageScript": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
@@ -34328,6 +34400,7 @@ export function readPageRequestAnswer<Q extends PageRequest>(question: Q, reader
         case "ObserveAudioSpectrum": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "ObservePageActivity": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "OpenInspector": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
+        case "OpenPageDevTools": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "PageCertificates": return (readCertificateChain(reader)) as unknown as AnswerOfPageRequest<Q>;
         case "PageExtensions": return (readExtensionActionList(reader)) as unknown as AnswerOfPageRequest<Q>;
         case "PageIcon": return (readPageIconImage(reader)) as unknown as AnswerOfPageRequest<Q>;
@@ -34345,6 +34418,7 @@ export function readPageRequestAnswer<Q extends PageRequest>(question: Q, reader
         case "RestoreInteractionState": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "SaveInteractionState": return (readInteractionState(reader)) as unknown as AnswerOfPageRequest<Q>;
         case "ScrollPage": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
+        case "SendPageDevTools": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "SetSitePermission": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "ShowBlockedPopups": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
         case "ShowPage": return (reader.readBool()) as unknown as AnswerOfPageRequest<Q>;
@@ -34403,6 +34477,11 @@ export function writePageRequestAnswer<Q extends PageRequest>(question: Q, write
         }
         case "CloseInspector": {
             const answer = value as PageRequestAnswers["CloseInspector"];
+            writer.writeBool(answer);
+            break;
+        }
+        case "ClosePageDevTools": {
+            const answer = value as PageRequestAnswers["ClosePageDevTools"];
             writer.writeBool(answer);
             break;
         }
@@ -34483,6 +34562,11 @@ export function writePageRequestAnswer<Q extends PageRequest>(question: Q, write
         }
         case "OpenInspector": {
             const answer = value as PageRequestAnswers["OpenInspector"];
+            writer.writeBool(answer);
+            break;
+        }
+        case "OpenPageDevTools": {
+            const answer = value as PageRequestAnswers["OpenPageDevTools"];
             writer.writeBool(answer);
             break;
         }
@@ -34571,6 +34655,11 @@ export function writePageRequestAnswer<Q extends PageRequest>(question: Q, write
             writer.writeBool(answer);
             break;
         }
+        case "SendPageDevTools": {
+            const answer = value as PageRequestAnswers["SendPageDevTools"];
+            writer.writeBool(answer);
+            break;
+        }
         case "SetSitePermission": {
             const answer = value as PageRequestAnswers["SetSitePermission"];
             writer.writeBool(answer);
@@ -34638,35 +34727,37 @@ export function readEnginePresentation(reader: WireReader): EnginePresentation {
         case 12: return readMediaSessionChanged(reader);
         case 13: return readPageCaptured(reader);
         case 14: return readPageContentPainted(reader);
-        case 15: return readPageExported(reader);
-        case 16: return readPageInputDelivered(reader);
-        case 17: return readPageInteracted(reader);
-        case 18: return readPageLoadProgressed(reader);
-        case 19: return readPageLoadingChanged(reader);
-        case 20: return readPageNavigationCommitted(reader);
-        case 21: return readPageNavigationFailed(reader);
-        case 22: return readPageNavigationStarted(reader);
-        case 23: return readPagePasswordControlChanged(reader);
-        case 24: return readPageRendererGone(reader);
-        case 25: return readPageScriptEvaluated(reader);
-        case 26: return readPageThemeChanged(reader);
-        case 27: return readPageViewClosed(reader);
-        case 28: return readPageViewReady(reader);
-        case 29: return readPageViewUnavailable(reader);
-        case 30: return readPeekRequested(reader);
-        case 31: return readPopupBlocked(reader);
-        case 32: return readProfileNotificationClosed(reader);
-        case 33: return readProfileNotificationPosted(reader);
-        case 34: return readProfileReleased(reader);
-        case 35: return readScreenCaptureAccessMissing(reader);
-        case 36: return readShareSourcesOffered(reader);
-        case 37: return readShareSourcesWithdrawn(reader);
-        case 38: return readSidePanelRequested(reader);
-        case 39: return readStoreInstallRequested(reader);
-        case 40: return readStoreRemovalRequested(reader);
-        case 41: return readTabSharingChanged(reader);
-        case 42: return readWebNotificationClosed(reader);
-        case 43: return readWebNotificationPosted(reader);
+        case 15: return readPageDevToolsClosed(reader);
+        case 16: return readPageDevToolsMessage(reader);
+        case 17: return readPageExported(reader);
+        case 18: return readPageInputDelivered(reader);
+        case 19: return readPageInteracted(reader);
+        case 20: return readPageLoadProgressed(reader);
+        case 21: return readPageLoadingChanged(reader);
+        case 22: return readPageNavigationCommitted(reader);
+        case 23: return readPageNavigationFailed(reader);
+        case 24: return readPageNavigationStarted(reader);
+        case 25: return readPagePasswordControlChanged(reader);
+        case 26: return readPageRendererGone(reader);
+        case 27: return readPageScriptEvaluated(reader);
+        case 28: return readPageThemeChanged(reader);
+        case 29: return readPageViewClosed(reader);
+        case 30: return readPageViewReady(reader);
+        case 31: return readPageViewUnavailable(reader);
+        case 32: return readPeekRequested(reader);
+        case 33: return readPopupBlocked(reader);
+        case 34: return readProfileNotificationClosed(reader);
+        case 35: return readProfileNotificationPosted(reader);
+        case 36: return readProfileReleased(reader);
+        case 37: return readScreenCaptureAccessMissing(reader);
+        case 38: return readShareSourcesOffered(reader);
+        case 39: return readShareSourcesWithdrawn(reader);
+        case 40: return readSidePanelRequested(reader);
+        case 41: return readStoreInstallRequested(reader);
+        case 42: return readStoreRemovalRequested(reader);
+        case 43: return readTabSharingChanged(reader);
+        case 44: return readWebNotificationClosed(reader);
+        case 45: return readWebNotificationPosted(reader);
         default: throw new Error(`Unknown EnginePresentation tag ${tag}.`);
     }
 }
@@ -34688,35 +34779,37 @@ export function writeEnginePresentation(writer: WireWriter, value: EnginePresent
         case "MediaSessionChanged": writer.writeTag(12); writeMediaSessionChanged(writer, value); break;
         case "PageCaptured": writer.writeTag(13); writePageCaptured(writer, value); break;
         case "PageContentPainted": writer.writeTag(14); writePageContentPainted(writer, value); break;
-        case "PageExported": writer.writeTag(15); writePageExported(writer, value); break;
-        case "PageInputDelivered": writer.writeTag(16); writePageInputDelivered(writer, value); break;
-        case "PageInteracted": writer.writeTag(17); writePageInteracted(writer, value); break;
-        case "PageLoadProgressed": writer.writeTag(18); writePageLoadProgressed(writer, value); break;
-        case "PageLoadingChanged": writer.writeTag(19); writePageLoadingChanged(writer, value); break;
-        case "PageNavigationCommitted": writer.writeTag(20); writePageNavigationCommitted(writer, value); break;
-        case "PageNavigationFailed": writer.writeTag(21); writePageNavigationFailed(writer, value); break;
-        case "PageNavigationStarted": writer.writeTag(22); writePageNavigationStarted(writer, value); break;
-        case "PagePasswordControlChanged": writer.writeTag(23); writePagePasswordControlChanged(writer, value); break;
-        case "PageRendererGone": writer.writeTag(24); writePageRendererGone(writer, value); break;
-        case "PageScriptEvaluated": writer.writeTag(25); writePageScriptEvaluated(writer, value); break;
-        case "PageThemeChanged": writer.writeTag(26); writePageThemeChanged(writer, value); break;
-        case "PageViewClosed": writer.writeTag(27); writePageViewClosed(writer, value); break;
-        case "PageViewReady": writer.writeTag(28); writePageViewReady(writer, value); break;
-        case "PageViewUnavailable": writer.writeTag(29); writePageViewUnavailable(writer, value); break;
-        case "PeekRequested": writer.writeTag(30); writePeekRequested(writer, value); break;
-        case "PopupBlocked": writer.writeTag(31); writePopupBlocked(writer, value); break;
-        case "ProfileNotificationClosed": writer.writeTag(32); writeProfileNotificationClosed(writer, value); break;
-        case "ProfileNotificationPosted": writer.writeTag(33); writeProfileNotificationPosted(writer, value); break;
-        case "ProfileReleased": writer.writeTag(34); writeProfileReleased(writer, value); break;
-        case "ScreenCaptureAccessMissing": writer.writeTag(35); writeScreenCaptureAccessMissing(writer, value); break;
-        case "ShareSourcesOffered": writer.writeTag(36); writeShareSourcesOffered(writer, value); break;
-        case "ShareSourcesWithdrawn": writer.writeTag(37); writeShareSourcesWithdrawn(writer, value); break;
-        case "SidePanelRequested": writer.writeTag(38); writeSidePanelRequested(writer, value); break;
-        case "StoreInstallRequested": writer.writeTag(39); writeStoreInstallRequested(writer, value); break;
-        case "StoreRemovalRequested": writer.writeTag(40); writeStoreRemovalRequested(writer, value); break;
-        case "TabSharingChanged": writer.writeTag(41); writeTabSharingChanged(writer, value); break;
-        case "WebNotificationClosed": writer.writeTag(42); writeWebNotificationClosed(writer, value); break;
-        case "WebNotificationPosted": writer.writeTag(43); writeWebNotificationPosted(writer, value); break;
+        case "PageDevToolsClosed": writer.writeTag(15); writePageDevToolsClosed(writer, value); break;
+        case "PageDevToolsMessage": writer.writeTag(16); writePageDevToolsMessage(writer, value); break;
+        case "PageExported": writer.writeTag(17); writePageExported(writer, value); break;
+        case "PageInputDelivered": writer.writeTag(18); writePageInputDelivered(writer, value); break;
+        case "PageInteracted": writer.writeTag(19); writePageInteracted(writer, value); break;
+        case "PageLoadProgressed": writer.writeTag(20); writePageLoadProgressed(writer, value); break;
+        case "PageLoadingChanged": writer.writeTag(21); writePageLoadingChanged(writer, value); break;
+        case "PageNavigationCommitted": writer.writeTag(22); writePageNavigationCommitted(writer, value); break;
+        case "PageNavigationFailed": writer.writeTag(23); writePageNavigationFailed(writer, value); break;
+        case "PageNavigationStarted": writer.writeTag(24); writePageNavigationStarted(writer, value); break;
+        case "PagePasswordControlChanged": writer.writeTag(25); writePagePasswordControlChanged(writer, value); break;
+        case "PageRendererGone": writer.writeTag(26); writePageRendererGone(writer, value); break;
+        case "PageScriptEvaluated": writer.writeTag(27); writePageScriptEvaluated(writer, value); break;
+        case "PageThemeChanged": writer.writeTag(28); writePageThemeChanged(writer, value); break;
+        case "PageViewClosed": writer.writeTag(29); writePageViewClosed(writer, value); break;
+        case "PageViewReady": writer.writeTag(30); writePageViewReady(writer, value); break;
+        case "PageViewUnavailable": writer.writeTag(31); writePageViewUnavailable(writer, value); break;
+        case "PeekRequested": writer.writeTag(32); writePeekRequested(writer, value); break;
+        case "PopupBlocked": writer.writeTag(33); writePopupBlocked(writer, value); break;
+        case "ProfileNotificationClosed": writer.writeTag(34); writeProfileNotificationClosed(writer, value); break;
+        case "ProfileNotificationPosted": writer.writeTag(35); writeProfileNotificationPosted(writer, value); break;
+        case "ProfileReleased": writer.writeTag(36); writeProfileReleased(writer, value); break;
+        case "ScreenCaptureAccessMissing": writer.writeTag(37); writeScreenCaptureAccessMissing(writer, value); break;
+        case "ShareSourcesOffered": writer.writeTag(38); writeShareSourcesOffered(writer, value); break;
+        case "ShareSourcesWithdrawn": writer.writeTag(39); writeShareSourcesWithdrawn(writer, value); break;
+        case "SidePanelRequested": writer.writeTag(40); writeSidePanelRequested(writer, value); break;
+        case "StoreInstallRequested": writer.writeTag(41); writeStoreInstallRequested(writer, value); break;
+        case "StoreRemovalRequested": writer.writeTag(42); writeStoreRemovalRequested(writer, value); break;
+        case "TabSharingChanged": writer.writeTag(43); writeTabSharingChanged(writer, value); break;
+        case "WebNotificationClosed": writer.writeTag(44); writeWebNotificationClosed(writer, value); break;
+        case "WebNotificationPosted": writer.writeTag(45); writeWebNotificationPosted(writer, value); break;
         default: throw new Error(`Not a contract EnginePresentation: ${(value as { $kind: string }).$kind}.`);
     }
 }
@@ -38823,6 +38916,16 @@ export function readClosePageAsked(reader: WireReader): ClosePageAsked {
 }
 export function writeClosePageAsked(writer: WireWriter, value: ClosePageAsked): void {
     writer.writeGuid(value.pageId);
+}
+
+export function readClosePageDevTools(reader: WireReader): ClosePageDevTools {
+    const pageId = reader.readGuid();
+    const sessionId = reader.readGuid();
+    return { $kind: "ClosePageDevTools", pageId, sessionId };
+}
+export function writeClosePageDevTools(writer: WireWriter, value: ClosePageDevTools): void {
+    writer.writeGuid(value.pageId);
+    writer.writeGuid(value.sessionId);
 }
 
 export function readClosePreparationUnderway(reader: WireReader): ClosePreparationUnderway {
@@ -47592,6 +47695,16 @@ export function writeOpenPage(writer: WireWriter, value: OpenPage): void {
     }
 }
 
+export function readOpenPageDevTools(reader: WireReader): OpenPageDevTools {
+    const pageId = reader.readGuid();
+    const sessionId = reader.readGuid();
+    return { $kind: "OpenPageDevTools", pageId, sessionId };
+}
+export function writeOpenPageDevTools(writer: WireWriter, value: OpenPageDevTools): void {
+    writer.writeGuid(value.pageId);
+    writer.writeGuid(value.sessionId);
+}
+
 export function readOpenPrivateWindow(reader: WireReader): OpenPrivateWindow {
     const initialUrl = (reader.readPresence() ? reader.readString() : null);
     return { $kind: "OpenPrivateWindow", initialUrl };
@@ -48025,6 +48138,28 @@ export function readPageCreationFailed(reader: WireReader): PageCreationFailed {
 }
 export function writePageCreationFailed(writer: WireWriter, value: PageCreationFailed): void {
     writer.writeGuid(value.pageId);
+}
+
+export function readPageDevToolsClosed(reader: WireReader): PageDevToolsClosed {
+    const pageId = reader.readGuid();
+    const sessionId = reader.readGuid();
+    return { $kind: "PageDevToolsClosed", pageId, sessionId };
+}
+export function writePageDevToolsClosed(writer: WireWriter, value: PageDevToolsClosed): void {
+    writer.writeGuid(value.pageId);
+    writer.writeGuid(value.sessionId);
+}
+
+export function readPageDevToolsMessage(reader: WireReader): PageDevToolsMessage {
+    const pageId = reader.readGuid();
+    const sessionId = reader.readGuid();
+    const message = reader.readString();
+    return { $kind: "PageDevToolsMessage", pageId, sessionId, message };
+}
+export function writePageDevToolsMessage(writer: WireWriter, value: PageDevToolsMessage): void {
+    writer.writeGuid(value.pageId);
+    writer.writeGuid(value.sessionId);
+    writer.writeString(value.message);
 }
 
 export function readPageExported(reader: WireReader): PageExported {
@@ -52287,6 +52422,18 @@ export function writeSelectionToSpaceChoice(writer: WireWriter, value: Selection
     writer.writeGuid(value.spaceId);
     writeTabSelection(writer, value.selection);
     writer.writeGuid(value.destinationSpaceId);
+}
+
+export function readSendPageDevTools(reader: WireReader): SendPageDevTools {
+    const pageId = reader.readGuid();
+    const sessionId = reader.readGuid();
+    const message = reader.readString();
+    return { $kind: "SendPageDevTools", pageId, sessionId, message };
+}
+export function writeSendPageDevTools(writer: WireWriter, value: SendPageDevTools): void {
+    writer.writeGuid(value.pageId);
+    writer.writeGuid(value.sessionId);
+    writer.writeString(value.message);
 }
 
 export function readSendPermission(reader: WireReader): SendPermission {

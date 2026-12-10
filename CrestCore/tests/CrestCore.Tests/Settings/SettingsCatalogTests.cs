@@ -81,6 +81,7 @@ public sealed class SettingsCatalogTests {
             SettingsDestination.AdBlocking,
             SettingsDestination.Passwords,
             SettingsDestination.Extensions,
+            SettingsDestination.Agents,
             SettingsDestination.Advanced,
             SettingsDestination.About
         ], catalog.Leading);

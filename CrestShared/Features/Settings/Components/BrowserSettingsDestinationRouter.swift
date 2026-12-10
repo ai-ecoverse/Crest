@@ -126,6 +126,8 @@ struct BrowserSettingsDestinationRouter: View {
         case .agents:
             #if os(macOS)
                 BrowserAgentsSettingsPane(core: browser.core)
+            #else
+                MobileDevToolsSettingsPane()
             #endif
         default:
             EmptyView()

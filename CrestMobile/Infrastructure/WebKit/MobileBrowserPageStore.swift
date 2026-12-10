@@ -195,6 +195,11 @@ final class MobileBrowserPageStore:
             : "Request Desktop Website"
     }
     var residentPageCount: Int { host.runtimes.count }
+    /// Whether this store holds a private window's pages, which no DevTools
+    /// client ever sees.
+    var isPrivateBrowsing: Bool { workspaceKind.isPrivate }
+    /// Whether pages here keep what they store after Crest quits.
+    var keepsWebsiteData: Bool { !isPrivateBrowsing && !usesEphemeralWebsiteDataStores }
 
     /// Which tab of the workspace belongs to which Space and profile, which
     /// page residency follows.

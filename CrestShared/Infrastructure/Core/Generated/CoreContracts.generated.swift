@@ -2533,6 +2533,8 @@ enum EnginePresentation: Equatable, Sendable {
     case mediaSessionChanged(MediaSessionChanged)
     case pageCaptured(PageCaptured)
     case pageContentPainted(PageContentPainted)
+    case pageDevToolsClosed(PageDevToolsClosed)
+    case pageDevToolsMessage(PageDevToolsMessage)
     case pageExported(PageExported)
     case pageInputDelivered(PageInputDelivered)
     case pageInteracted(PageInteracted)
@@ -2580,6 +2582,8 @@ enum EnginePresentation: Equatable, Sendable {
         case .mediaSessionChanged(let value): value.pageID
         case .pageCaptured(let value): value.pageID
         case .pageContentPainted(let value): value.pageID
+        case .pageDevToolsClosed(let value): value.pageID
+        case .pageDevToolsMessage(let value): value.pageID
         case .pageExported(let value): value.pageID
         case .pageInputDelivered(let value): value.pageID
         case .pageInteracted(let value): value.pageID
@@ -5192,6 +5196,13 @@ struct ClosePage: Equatable, Sendable {
 
 struct ClosePageAsked: CoreChange, Equatable, Sendable {
     let pageID: UUID
+}
+
+struct ClosePageDevTools: PageRequest, Equatable, Sendable {
+    typealias Answer = Bool
+
+    let pageID: UUID
+    let sessionID: UUID
 }
 
 struct ClosePreparationUnderway: Equatable, Sendable {
@@ -9385,6 +9396,13 @@ struct OpenPage: Intent, PageIntent, Equatable, Sendable {
     let openerPageID: UUID?
 }
 
+struct OpenPageDevTools: PageRequest, Equatable, Sendable {
+    typealias Answer = Bool
+
+    let pageID: UUID
+    let sessionID: UUID
+}
+
 struct OpenPrivateWindow: Equatable, Sendable {
     let initialURL: String?
 }
@@ -9570,6 +9588,17 @@ struct PageCreated: EngineEvent, PageEvent, Equatable, Sendable {
 
 struct PageCreationFailed: EngineEvent, PageEvent, Equatable, Sendable {
     let pageID: UUID
+}
+
+struct PageDevToolsClosed: Equatable, Sendable {
+    let pageID: UUID
+    let sessionID: UUID
+}
+
+struct PageDevToolsMessage: Equatable, Sendable {
+    let pageID: UUID
+    let sessionID: UUID
+    let message: String
 }
 
 struct PageExported: Equatable, Sendable {
@@ -11651,6 +11680,14 @@ struct SelectionToSpaceChoice: Equatable, Sendable {
     let spaceID: UUID
     let selection: TabSelection
     let destinationSpaceID: UUID
+}
+
+struct SendPageDevTools: PageRequest, Equatable, Sendable {
+    typealias Answer = Bool
+
+    let pageID: UUID
+    let sessionID: UUID
+    let message: String
 }
 
 struct SendPermission: Equatable, Sendable {

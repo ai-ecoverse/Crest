@@ -65,6 +65,11 @@ extension MobileBrowserPage: WKNavigationDelegate {
         }
         if let url = webView.url { reporter.committed(url) }
         zoomSession.committed(webView.url)
+        WebKitDevToolsDocument.documentCommitted(in: webView)
+        updateVaultStore()
+        if let script = DevToolsPin.shared.clientScript(for: webView.url) {
+            webView.evaluateJavaScript(script, completionHandler: nil)
+        }
         mediaSessionCoordinator?.didCommitNavigation()
         committedNavigationCount &+= 1
         // A new document drops the supplements that described the old one; a
@@ -101,6 +106,13 @@ extension MobileBrowserPage: WKNavigationDelegate {
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
+        if WebKitDevToolsDocument.refuses(navigationAction.request.url, in: webView) {
+            decisionHandler(.cancel)
+            return
+        }
+        if navigationAction.targetFrame?.isMainFrame == false {
+            WebKitDevToolsDocument.noteFrame(navigationAction.request.url, in: webView)
+        }
         let followsLinkTap = navigationAction.navigationType == .linkActivated
         if navigationAction.targetFrame?.isMainFrame == true {
             mainFrameFollowsLinkTap = followsLinkTap
@@ -112,10 +124,24 @@ extension MobileBrowserPage: WKNavigationDelegate {
             decisionHandler(.download)
             return
         }
-        navigationDecider.decision(
-            for: navigationAction,
-            isAppInitiated: isAppInitiated(navigationAction)
-        ).apply(to: self, for: navigationAction, in: webView, decisionHandler: decisionHandler)
+        guard WebKitDevToolsDocument.holdsNavigation(in: webView) else {
+            WebKitDevToolsDocument.reportFrame(of: navigationAction, in: webView)
+            navigationDecider.decision(
+                for: navigationAction,
+                isAppInitiated: isAppInitiated(navigationAction)
+            ).apply(to: self, for: navigationAction, in: webView, decisionHandler: decisionHandler)
+            return
+        }
+        Task { @MainActor in
+            guard await WebKitDevToolsDocument.allows(navigationAction, in: webView) else {
+                decisionHandler(.cancel)
+                return
+            }
+            navigationDecider.decision(
+                for: navigationAction,
+                isAppInitiated: isAppInitiated(navigationAction)
+            ).apply(to: self, for: navigationAction, in: webView, decisionHandler: decisionHandler)
+        }
     }
 
     /// Where the person touched the link `navigationAction` follows, for a

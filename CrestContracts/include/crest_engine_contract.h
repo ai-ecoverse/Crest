@@ -29,7 +29,7 @@ namespace crest::engine {
 // SHA-256 of the engine contract alone. A binding registers with it, so the
 // core refuses an engine built against any other contract.
 inline constexpr std::array<uint8_t, 32> kFingerprint = {
-    0xea, 0x3e, 0xd0, 0xd9, 0x77, 0x59, 0x8d, 0x98, 0x86, 0x78, 0x71, 0xe1, 0x27, 0xfc, 0x1f, 0x9a, 0x36, 0x48, 0x11, 0xa2, 0x8c, 0xc9, 0x69, 0x8d, 0xd1, 0xa8, 0x6f, 0xea, 0x11, 0x94, 0xc9, 0xba};
+    0x3c, 0x3e, 0xc9, 0xdb, 0x21, 0xb7, 0x16, 0x8a, 0x82, 0xa3, 0x1e, 0x19, 0xb5, 0xc3, 0xfa, 0xb2, 0xdd, 0x66, 0x25, 0x1a, 0x2a, 0xf4, 0xc1, 0x83, 0x3d, 0xfc, 0x66, 0xac, 0x0b, 0x80, 0x73, 0x42};
 
 // A GUID in RFC 4122 byte order, as the wire carries it.
 using Guid = std::array<uint8_t, 16>;
@@ -1199,6 +1199,21 @@ inline void Write(WireWriter& writer, const ClosePage& value) {
 inline bool Read(WireReader& reader, ClosePage& value) {
   return Read(reader, value.page_id)
       && Read(reader, value.keeps_state);
+}
+
+struct ClosePageDevTools {
+  Guid page_id = {};
+  Guid session_id = {};
+
+  friend bool operator==(const ClosePageDevTools&, const ClosePageDevTools&) = default;
+};
+inline void Write(WireWriter& writer, const ClosePageDevTools& value) {
+  Write(writer, value.page_id);
+  Write(writer, value.session_id);
+}
+inline bool Read(WireReader& reader, ClosePageDevTools& value) {
+  return Read(reader, value.page_id)
+      && Read(reader, value.session_id);
 }
 
 struct ContentFrame {
@@ -2596,6 +2611,21 @@ inline bool Read(WireReader& reader, OpenInspector& value) {
       && Read(reader, value.panel);
 }
 
+struct OpenPageDevTools {
+  Guid page_id = {};
+  Guid session_id = {};
+
+  friend bool operator==(const OpenPageDevTools&, const OpenPageDevTools&) = default;
+};
+inline void Write(WireWriter& writer, const OpenPageDevTools& value) {
+  Write(writer, value.page_id);
+  Write(writer, value.session_id);
+}
+inline bool Read(WireReader& reader, OpenPageDevTools& value) {
+  return Read(reader, value.page_id)
+      && Read(reader, value.session_id);
+}
+
 struct PageBlocksContent {
   Guid page_id = {};
   std::string url;
@@ -2762,6 +2792,39 @@ inline void Write(WireWriter& writer, const PageCreationFailed& value) {
 }
 inline bool Read(WireReader& reader, PageCreationFailed& value) {
   return Read(reader, value.page_id);
+}
+
+struct PageDevToolsClosed {
+  Guid page_id = {};
+  Guid session_id = {};
+
+  friend bool operator==(const PageDevToolsClosed&, const PageDevToolsClosed&) = default;
+};
+inline void Write(WireWriter& writer, const PageDevToolsClosed& value) {
+  Write(writer, value.page_id);
+  Write(writer, value.session_id);
+}
+inline bool Read(WireReader& reader, PageDevToolsClosed& value) {
+  return Read(reader, value.page_id)
+      && Read(reader, value.session_id);
+}
+
+struct PageDevToolsMessage {
+  Guid page_id = {};
+  Guid session_id = {};
+  std::string message;
+
+  friend bool operator==(const PageDevToolsMessage&, const PageDevToolsMessage&) = default;
+};
+inline void Write(WireWriter& writer, const PageDevToolsMessage& value) {
+  Write(writer, value.page_id);
+  Write(writer, value.session_id);
+  Write(writer, value.message);
+}
+inline bool Read(WireReader& reader, PageDevToolsMessage& value) {
+  return Read(reader, value.page_id)
+      && Read(reader, value.session_id)
+      && Read(reader, value.message);
 }
 
 struct PageExported {
@@ -3886,6 +3949,24 @@ inline bool Read(WireReader& reader, ScrollPage& value) {
       && Read(reader, value.delta_y);
 }
 
+struct SendPageDevTools {
+  Guid page_id = {};
+  Guid session_id = {};
+  std::string message;
+
+  friend bool operator==(const SendPageDevTools&, const SendPageDevTools&) = default;
+};
+inline void Write(WireWriter& writer, const SendPageDevTools& value) {
+  Write(writer, value.page_id);
+  Write(writer, value.session_id);
+  Write(writer, value.message);
+}
+inline bool Read(WireReader& reader, SendPageDevTools& value) {
+  return Read(reader, value.page_id)
+      && Read(reader, value.session_id)
+      && Read(reader, value.message);
+}
+
 struct SetSitePermission {
   Guid page_id = {};
   SitePermission permission = {};
@@ -4737,7 +4818,7 @@ inline bool Read(WireReader& reader, EngineEvent& value) {
   }
 }
 
-using PageRequest = std::variant<ActivateMediaSession, AddContentScript, AnswerInfoBar, AnswerProfileNotification, AnswerWebNotification, CapturePage, ChooseShareSource, ClickPage, CloseInspector, EnterPictureInPicture, EvaluateContentScript, EvaluatePageScript, ExportPage, ExtensionIcons, FindInPage, HasSidePanel, HidePage, HoldPageRendering, HoverPage, LayoutInspector, MovePageToWindow, MuteMediaSession, ObserveAudioSpectrum, ObservePageActivity, OpenInspector, PageCertificates, PageExtensions, PageIcon, PageInspected, PageMedia, PerformMediaAction, PinnedExtensions, PressKeyInPage, ReadPageConsole, ReadPageNetwork, RefreshPageIcon, RefreshStoreListing, ReloadPage, ResetPageScale, RestoreInteractionState, SaveInteractionState, ScrollPage, SetSitePermission, ShowBlockedPopups, ShowPage, StopLoading, StopMediaCapture, StopTabSharing, TypeInPage, WatchPage, ZoomPage>;
+using PageRequest = std::variant<ActivateMediaSession, AddContentScript, AnswerInfoBar, AnswerProfileNotification, AnswerWebNotification, CapturePage, ChooseShareSource, ClickPage, CloseInspector, ClosePageDevTools, EnterPictureInPicture, EvaluateContentScript, EvaluatePageScript, ExportPage, ExtensionIcons, FindInPage, HasSidePanel, HidePage, HoldPageRendering, HoverPage, LayoutInspector, MovePageToWindow, MuteMediaSession, ObserveAudioSpectrum, ObservePageActivity, OpenInspector, OpenPageDevTools, PageCertificates, PageExtensions, PageIcon, PageInspected, PageMedia, PerformMediaAction, PinnedExtensions, PressKeyInPage, ReadPageConsole, ReadPageNetwork, RefreshPageIcon, RefreshStoreListing, ReloadPage, ResetPageScale, RestoreInteractionState, SaveInteractionState, ScrollPage, SendPageDevTools, SetSitePermission, ShowBlockedPopups, ShowPage, StopLoading, StopMediaCapture, StopTabSharing, TypeInPage, WatchPage, ZoomPage>;
 template <typename T>
 struct PageRequestAnswer;
 template <>
@@ -4774,6 +4855,10 @@ struct PageRequestAnswer<ClickPage> {
 };
 template <>
 struct PageRequestAnswer<CloseInspector> {
+  using Type = bool;
+};
+template <>
+struct PageRequestAnswer<ClosePageDevTools> {
   using Type = bool;
 };
 template <>
@@ -4838,6 +4923,10 @@ struct PageRequestAnswer<ObservePageActivity> {
 };
 template <>
 struct PageRequestAnswer<OpenInspector> {
+  using Type = bool;
+};
+template <>
+struct PageRequestAnswer<OpenPageDevTools> {
   using Type = bool;
 };
 template <>
@@ -4906,6 +4995,10 @@ struct PageRequestAnswer<SaveInteractionState> {
 };
 template <>
 struct PageRequestAnswer<ScrollPage> {
+  using Type = bool;
+};
+template <>
+struct PageRequestAnswer<SendPageDevTools> {
   using Type = bool;
 };
 template <>
@@ -5005,252 +5098,270 @@ inline bool Read(WireReader& reader, PageRequest& value) {
       return true;
     }
     case 9: {
-      EnterPictureInPicture member;
+      ClosePageDevTools member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 10: {
-      EvaluateContentScript member;
+      EnterPictureInPicture member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 11: {
-      EvaluatePageScript member;
+      EvaluateContentScript member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 12: {
-      ExportPage member;
+      EvaluatePageScript member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 13: {
-      ExtensionIcons member;
+      ExportPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 14: {
-      FindInPage member;
+      ExtensionIcons member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 15: {
-      HasSidePanel member;
+      FindInPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 16: {
-      HidePage member;
+      HasSidePanel member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 17: {
-      HoldPageRendering member;
+      HidePage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 18: {
-      HoverPage member;
+      HoldPageRendering member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 19: {
-      LayoutInspector member;
+      HoverPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 20: {
-      MovePageToWindow member;
+      LayoutInspector member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 21: {
-      MuteMediaSession member;
+      MovePageToWindow member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 22: {
-      ObserveAudioSpectrum member;
+      MuteMediaSession member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 23: {
-      ObservePageActivity member;
+      ObserveAudioSpectrum member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 24: {
-      OpenInspector member;
+      ObservePageActivity member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 25: {
-      PageCertificates member;
+      OpenInspector member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 26: {
-      PageExtensions member;
+      OpenPageDevTools member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 27: {
-      PageIcon member;
+      PageCertificates member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 28: {
-      PageInspected member;
+      PageExtensions member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 29: {
-      PageMedia member;
+      PageIcon member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 30: {
-      PerformMediaAction member;
+      PageInspected member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 31: {
-      PinnedExtensions member;
+      PageMedia member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 32: {
-      PressKeyInPage member;
+      PerformMediaAction member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 33: {
-      ReadPageConsole member;
+      PinnedExtensions member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 34: {
-      ReadPageNetwork member;
+      PressKeyInPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 35: {
-      RefreshPageIcon member;
+      ReadPageConsole member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 36: {
-      RefreshStoreListing member;
+      ReadPageNetwork member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 37: {
-      ReloadPage member;
+      RefreshPageIcon member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 38: {
-      ResetPageScale member;
+      RefreshStoreListing member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 39: {
-      RestoreInteractionState member;
+      ReloadPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 40: {
-      SaveInteractionState member;
+      ResetPageScale member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 41: {
-      ScrollPage member;
+      RestoreInteractionState member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 42: {
-      SetSitePermission member;
+      SaveInteractionState member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 43: {
-      ShowBlockedPopups member;
+      ScrollPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 44: {
-      ShowPage member;
+      SendPageDevTools member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 45: {
-      StopLoading member;
+      SetSitePermission member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 46: {
-      StopMediaCapture member;
+      ShowBlockedPopups member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 47: {
-      StopTabSharing member;
+      ShowPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 48: {
-      TypeInPage member;
+      StopLoading member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 49: {
-      WatchPage member;
+      StopMediaCapture member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 50: {
+      StopTabSharing member;
+      if (!Read(reader, member)) return false;
+      value = std::move(member);
+      return true;
+    }
+    case 51: {
+      TypeInPage member;
+      if (!Read(reader, member)) return false;
+      value = std::move(member);
+      return true;
+    }
+    case 52: {
+      WatchPage member;
+      if (!Read(reader, member)) return false;
+      value = std::move(member);
+      return true;
+    }
+    case 53: {
       ZoomPage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
@@ -5262,7 +5373,7 @@ inline bool Read(WireReader& reader, PageRequest& value) {
   }
 }
 
-using EnginePresentation = std::variant<AudioSpectrumChanged, ContentFullscreenChanged, ContentMessagePosted, ContentScriptEvaluated, ExtensionDownloadProgressed, ExtensionsChanged, FindFinished, InfoBarRemoved, InfoBarShown, InspectorClosed, InspectorLayoutChanged, LinkHovered, MediaSessionChanged, PageCaptured, PageContentPainted, PageExported, PageInputDelivered, PageInteracted, PageLoadProgressed, PageLoadingChanged, PageNavigationCommitted, PageNavigationFailed, PageNavigationStarted, PagePasswordControlChanged, PageRendererGone, PageScriptEvaluated, PageThemeChanged, PageViewClosed, PageViewReady, PageViewUnavailable, PeekRequested, PopupBlocked, ProfileNotificationClosed, ProfileNotificationPosted, ProfileReleased, ScreenCaptureAccessMissing, ShareSourcesOffered, ShareSourcesWithdrawn, SidePanelRequested, StoreInstallRequested, StoreRemovalRequested, TabSharingChanged, WebNotificationClosed, WebNotificationPosted>;
+using EnginePresentation = std::variant<AudioSpectrumChanged, ContentFullscreenChanged, ContentMessagePosted, ContentScriptEvaluated, ExtensionDownloadProgressed, ExtensionsChanged, FindFinished, InfoBarRemoved, InfoBarShown, InspectorClosed, InspectorLayoutChanged, LinkHovered, MediaSessionChanged, PageCaptured, PageContentPainted, PageDevToolsClosed, PageDevToolsMessage, PageExported, PageInputDelivered, PageInteracted, PageLoadProgressed, PageLoadingChanged, PageNavigationCommitted, PageNavigationFailed, PageNavigationStarted, PagePasswordControlChanged, PageRendererGone, PageScriptEvaluated, PageThemeChanged, PageViewClosed, PageViewReady, PageViewUnavailable, PeekRequested, PopupBlocked, ProfileNotificationClosed, ProfileNotificationPosted, ProfileReleased, ScreenCaptureAccessMissing, ShareSourcesOffered, ShareSourcesWithdrawn, SidePanelRequested, StoreInstallRequested, StoreRemovalRequested, TabSharingChanged, WebNotificationClosed, WebNotificationPosted>;
 inline void Write(WireWriter& writer, const EnginePresentation& value) {
   writer.WriteVarint(value.index());
   std::visit([&writer](const auto& member) { Write(writer, member); }, value);
@@ -5360,174 +5471,186 @@ inline bool Read(WireReader& reader, EnginePresentation& value) {
       return true;
     }
     case 15: {
-      PageExported member;
+      PageDevToolsClosed member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 16: {
-      PageInputDelivered member;
+      PageDevToolsMessage member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 17: {
-      PageInteracted member;
+      PageExported member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 18: {
-      PageLoadProgressed member;
+      PageInputDelivered member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 19: {
-      PageLoadingChanged member;
+      PageInteracted member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 20: {
-      PageNavigationCommitted member;
+      PageLoadProgressed member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 21: {
-      PageNavigationFailed member;
+      PageLoadingChanged member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 22: {
-      PageNavigationStarted member;
+      PageNavigationCommitted member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 23: {
-      PagePasswordControlChanged member;
+      PageNavigationFailed member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 24: {
-      PageRendererGone member;
+      PageNavigationStarted member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 25: {
-      PageScriptEvaluated member;
+      PagePasswordControlChanged member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 26: {
-      PageThemeChanged member;
+      PageRendererGone member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 27: {
-      PageViewClosed member;
+      PageScriptEvaluated member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 28: {
-      PageViewReady member;
+      PageThemeChanged member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 29: {
-      PageViewUnavailable member;
+      PageViewClosed member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 30: {
-      PeekRequested member;
+      PageViewReady member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 31: {
-      PopupBlocked member;
+      PageViewUnavailable member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 32: {
-      ProfileNotificationClosed member;
+      PeekRequested member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 33: {
-      ProfileNotificationPosted member;
+      PopupBlocked member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 34: {
-      ProfileReleased member;
+      ProfileNotificationClosed member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 35: {
-      ScreenCaptureAccessMissing member;
+      ProfileNotificationPosted member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 36: {
-      ShareSourcesOffered member;
+      ProfileReleased member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 37: {
-      ShareSourcesWithdrawn member;
+      ScreenCaptureAccessMissing member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 38: {
-      SidePanelRequested member;
+      ShareSourcesOffered member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 39: {
-      StoreInstallRequested member;
+      ShareSourcesWithdrawn member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 40: {
-      StoreRemovalRequested member;
+      SidePanelRequested member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 41: {
-      TabSharingChanged member;
+      StoreInstallRequested member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 42: {
-      WebNotificationClosed member;
+      StoreRemovalRequested member;
       if (!Read(reader, member)) return false;
       value = std::move(member);
       return true;
     }
     case 43: {
+      TabSharingChanged member;
+      if (!Read(reader, member)) return false;
+      value = std::move(member);
+      return true;
+    }
+    case 44: {
+      WebNotificationClosed member;
+      if (!Read(reader, member)) return false;
+      value = std::move(member);
+      return true;
+    }
+    case 45: {
       WebNotificationPosted member;
       if (!Read(reader, member)) return false;
       value = std::move(member);

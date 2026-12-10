@@ -1,0 +1,83 @@
+{
+  "entries": [
+    {
+      "id": "devtools-port",
+      "category": "new",
+      "message": "Turn on a DevTools port so an agent running in an allowed website can control your open tabs.",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
+    },
+    {
+      "id": "devtools-port-frame-addresses",
+      "category": "internal",
+      "message": "Keep the addresses of a page's frames while the DevTools port is open, so a client that attaches later hears of them",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
+    },
+    {
+      "id": "devtools-port-error-text",
+      "category": "internal",
+      "message": "Report a script error's message over the DevTools port, which WebKit's stack leaves out",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
+    },
+    {
+      "id": "vault-store",
+      "category": "internal",
+      "message": "Keep a web vault's records across launches on iOS, sealed per Space and origin with a key in the Keychain",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "vault-store-unreadable-file",
+      "category": "internal",
+      "message": "Fail a vault store call when its file can't be read, where the next write used to replace what it held",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "devtools-port-cookie-scope",
+      "category": "internal",
+      "message": "Follow a request's cookie rules over the DevTools port, and refuse a cookie write Crest can't carry out",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
+    },
+    {
+      "id": "devtools-port-child-frames",
+      "category": "internal",
+      "message": "Report child frames with ids of their own over the DevTools port, and answer paused documents during a navigation",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
+    },
+    {
+      "id": "devtools-port-blank-frame-origin",
+      "category": "internal",
+      "message": "Report a blank frame's origin as its page's over the DevTools port, where clients refused the page",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
+    },
+    {
+      "id": "devtools-port-unreachable-frame-origin",
+      "category": "internal",
+      "message": "Report no origin over the DevTools port for a blank frame the page can't reach",
+      "platforms": [
+        "mac",
+        "ios"
+      ]
+    }
+  ]
+}
