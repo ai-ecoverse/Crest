@@ -17,8 +17,6 @@ final class BrowserMacDevTools: DevToolsBrowsing {
 
     private static let allowedOriginsKey = "devTools.allowedOrigins"
     private static let defaultOrigins = ["https://www.sliccy.ai"]
-    /// Whether the person left the port on, which it is until they turn it off.
-    private static let isOnKey = "devTools.isOn"
 
     // MARK: - Variables
 
@@ -50,13 +48,13 @@ final class BrowserMacDevTools: DevToolsBrowsing {
     /// Opens the port as Crest launches, when the person left it on or never
     /// turned it off.
     func openAtLaunch() {
-        guard UserDefaults.standard.object(forKey: Self.isOnKey) as? Bool ?? true else { return }
+        guard DevToolsLaunchChoice().opensAtLaunch else { return }
         Task { await start() }
     }
 
     /// Turns the port on or off, and remembers the choice for later launches.
     func setOn(_ isOn: Bool) {
-        UserDefaults.standard.set(isOn, forKey: Self.isOnKey)
+        DevToolsLaunchChoice().remember(isOn)
         if isOn {
             Task { await start() }
         } else {

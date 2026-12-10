@@ -17,8 +17,6 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
 
     private static let allowedOriginsKey = "devTools.allowedOrigins"
     private static let defaultOrigins = ["https://www.sliccy.ai"]
-    /// Whether the person left the port on, which it is until they turn it off.
-    private static let isOnKey = "devTools.isOn"
     /// How often pages a client depends on are put back in a window.
     private static let parkingInterval: Duration = .seconds(1)
 
@@ -110,13 +108,13 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
         #if DEBUG
             guard ProcessInfo.processInfo.environment["CREST_DEVTOOLS_PORT"] == nil else { return }
         #endif
-        guard UserDefaults.standard.object(forKey: Self.isOnKey) as? Bool ?? true else { return }
+        guard DevToolsLaunchChoice().opensAtLaunch else { return }
         Task { await start() }
     }
 
     /// Turns the port on or off, and remembers the choice for later launches.
     func setOn(_ isOn: Bool) {
-        UserDefaults.standard.set(isOn, forKey: Self.isOnKey)
+        DevToolsLaunchChoice().remember(isOn)
         if isOn {
             Task { await start() }
         } else {
