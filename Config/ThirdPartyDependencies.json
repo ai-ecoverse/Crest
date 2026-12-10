@@ -159,6 +159,7 @@
     "actions/setup-node": "MIT",
     "actions/upload-artifact": "MIT",
     "actions/upload-pages-artifact": "MIT",
+    "ai-ecoverse/slicc-shared-web": "Apache-2.0",
     "github/codeql-action": "MIT source; CodeQL CLI terms",
     "useblacksmith/checkout": "MIT"
   },
