@@ -1,0 +1,30 @@
+// Sliccy Browser: ai-ecoverse's iPhone and iPad build of this fork, under its
+// own name, icon, bundle identifier, signing team and iCloud container, as
+// TRADEMARKS.md asks of a modified build. Fork/Sliccy/build-ios.sh passes this
+// file to xcodebuild with -xcconfig, after brand.py has written the Info.plist
+// and entitlements files it names into Fork/Sliccy/.generated.
+
+DEVELOPMENT_TEAM = S8LB56P782
+
+// Manual signing with the team's named profiles, so a build needs no Xcode
+// account: README.md says how they're made. build-ios.sh sets SLICCY_SIGNING
+// to development for a device build and to appstore for TestFlight.
+SLICCY_SIGNING = development
+CODE_SIGN_STYLE = Manual
+SLICCY_IDENTITY_development = Apple Development
+SLICCY_IDENTITY_appstore = Apple Distribution
+CODE_SIGN_IDENTITY = $(SLICCY_IDENTITY_$(SLICCY_SIGNING))
+SLICCY_PROFILE_Crest_development = Sliccy Browser Development
+SLICCY_PROFILE_CrestShareExtension_development = Sliccy Browser Share Development
+SLICCY_PROFILE_Crest_appstore = Sliccy Browser App Store
+SLICCY_PROFILE_CrestShareExtension_appstore = Sliccy Browser Share App Store
+PROVISIONING_PROFILE_SPECIFIER = $(SLICCY_PROFILE_$(PRODUCT_NAME)_$(SLICCY_SIGNING))
+CREST_MOBILE_BUNDLE_IDENTIFIER = ai.sliccy.browser
+
+SLICCY_GENERATED = $(SRCROOT)/Fork/Sliccy/.generated
+INFOPLIST_FILE = $(SLICCY_GENERATED)/$(PRODUCT_NAME)-Info.plist
+CODE_SIGN_ENTITLEMENTS = $(SLICCY_GENERATED)/$(PRODUCT_NAME).entitlements
+
+ASSETCATALOG_COMPILER_APPICON_NAME = SliccyIcon
+// Crest's alternate icons are Crest marks, so the build offers none.
+ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES =

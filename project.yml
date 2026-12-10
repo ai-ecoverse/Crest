@@ -421,6 +421,8 @@ targets:
     sources:
       - path: CrestShared
       - path: CrestMobile
+      # The fork's Sliccy Browser icon, which only Fork/Sliccy/Sliccy.xcconfig selects.
+      - path: Fork/Sliccy/SliccyIcon.xcassets
     dependencies:
       - target: CrestShareExtension
       - sdk: AuthenticationServices.framework

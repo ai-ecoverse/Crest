@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "id": "sliccy-browser-ios",
+      "category": "internal",
+      "message": "Build the fork's iPhone and iPad app as Sliccy Browser, with its own name, icon, bundle identifier, signing and iCloud container"
+    }
+  ]
+}

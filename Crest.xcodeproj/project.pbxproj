@@ -195,6 +195,7 @@
 		036515A4E8DF71A6E371F75E /* BrowserDetailContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5791E851EA25E53FB84EE7BC /* BrowserDetailContent.swift */; };
 		036873F430B188C3BCE692B9 /* BrowserWebPermissionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32AC6C3BF89D700D2236638E /* BrowserWebPermissionState.swift */; };
 		036D86316D475E9546AAB209 /* BrowserSpaceAccessActionLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A058EA7A8BB5CC5F0AB5336B /* BrowserSpaceAccessActionLabel.swift */; };
+		036DD01177771224CACCFD3F /* SliccyIcon.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0F89BB7EE5B52F6ABFADF99F /* SliccyIcon.xcassets */; };
 		036EAE36AC004974DF4F9EC1 /* CrestDragon.icon in Resources */ = {isa = PBXBuildFile; fileRef = C064E69934BCDDE6F9BFDBB0 /* CrestDragon.icon */; };
 		0375254F934FF9727D58179E /* BrowserUtilityRunningHead.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD8404DAD17BA7D48F7EC248 /* BrowserUtilityRunningHead.swift */; };
 		0378F58C77FE999B9D3F8AC0 /* SyncRecordsSkipped+CoreState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EBAE70C2C46239E3D960305 /* SyncRecordsSkipped+CoreState.swift */; };
@@ -14513,6 +14514,7 @@
 		0F5353EF418A14A3C8F2EB3B /* MobileCodeCameraScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileCodeCameraScanner.swift; sourceTree = "<group>"; };
 		0F5AFA632B0B029EBB899FCA /* BrowserQuickWindowGeometryHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserQuickWindowGeometryHostView.swift; sourceTree = "<group>"; };
 		0F68D92E05407CCE36FB62A5 /* CrestNativeCore.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CrestNativeCore.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0F89BB7EE5B52F6ABFADF99F /* SliccyIcon.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = SliccyIcon.xcassets; sourceTree = "<group>"; };
 		0FAB8E06DD94BC2CD494FED1 /* ChallengeHandling+Answer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChallengeHandling+Answer.swift"; sourceTree = "<group>"; };
 		0FAF64DA9DE11E8E643CF57D /* WireCoding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireCoding.swift; sourceTree = "<group>"; };
 		0FC150BEE8212AE21FADC8D7 /* Engines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engines.swift; sourceTree = "<group>"; };
@@ -20321,6 +20323,15 @@
 			path = TabFaviconView;
 			sourceTree = "<group>";
 		};
+		4B3D5B418FE9FA6D50CD52DE /* Sliccy */ = {
+			isa = PBXGroup;
+			children = (
+				0F89BB7EE5B52F6ABFADF99F /* SliccyIcon.xcassets */,
+			);
+			name = Sliccy;
+			path = Fork/Sliccy;
+			sourceTree = "<group>";
+		};
 		4B4D0744C185BCBBB1F23E25 /* PageActions */ = {
 			isa = PBXGroup;
 			children = (
@@ -22875,6 +22886,7 @@
 				79FBA76F51C230941F7F8C8A /* CrestShared */,
 				28EEF758EC982438749E3BA0 /* CrestShareExtension */,
 				01E4CD6EC3375F88226096C3 /* CrestTests */,
+				4B3D5B418FE9FA6D50CD52DE /* Sliccy */,
 				487D9A3078D3FC7491F8FB20 /* Frameworks */,
 				7915A41E54FD90E7E93E8846 /* Products */,
 			);
@@ -28069,6 +28081,7 @@
 				33BF32A803AE08915E6E91DE /* SFSymbolCatalog-LICENSE.txt in Resources */,
 				1D664E2C8A26470344CA298A /* SFSymbolNames.txt in Resources */,
 				1301AE6D8F7691639A464E07 /* SearchProviderLogos.xcassets in Resources */,
+				036DD01177771224CACCFD3F /* SliccyIcon.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
