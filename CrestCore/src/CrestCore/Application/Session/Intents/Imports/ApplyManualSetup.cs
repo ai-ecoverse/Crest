@@ -3,7 +3,8 @@ using CrestCore.Application;
 namespace CrestCore.Contracts;
 
 /// Applies the manual setup this device holds for the workspace: each new
-/// Space of the setup joins with its identity, profile, name and look, a new
+/// Space of the setup joins with its identity, profile, name and look and the
+/// tabs a new Space starts with, SLICC pinned and one Start Page tab, a new
 /// Sub-Space sharing its group's session, and
 /// each existing Space takes the name and look the setup gave it. When the
 /// setup's order was edited, the Spaces take it, followed by any Space the
@@ -22,7 +23,8 @@ public sealed record ApplyManualSetup(Guid WorkspaceId, Guid WindowId) : ImportW
     internal override SessionEdit? Edit(NativeSessionAuthority workspace, SessionTurn turn) {
         if (!workspace.Kind.KeepsAppPreferences) throw new Rejected(new PersistentWorkspaceRequired(workspace.WorkspaceId));
         var setup = workspace.Device?.ManualSetup(workspace.WorkspaceId) ?? throw new Rejected(new NoManualSetup());
-        return workspace.Importing(turn.Basis, this, [.. setup.Spaces.Select(NativeWorkspaceImport.SetupSpace)], turn.Previewed, turn.Now,
+        return workspace.Importing(turn.Basis, this,
+            [.. setup.Spaces.Select(space => NativeWorkspaceImport.SetupSpace(space, turn.Ids, turn.Now))], turn.Previewed, turn.Now,
             turn.Ids,
             import => import.ApplySetup(setup, turn.Now));
     }

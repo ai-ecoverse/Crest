@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Turns on the DevTools port, and says which websites may use it.
+/// Turns the DevTools port on or off, and says which websites may use it.
 struct MobileDevToolsSettingsPane: View {
     @Environment(MobileBrowserDevTools.self) private var devTools
     @State private var newOrigin = ""

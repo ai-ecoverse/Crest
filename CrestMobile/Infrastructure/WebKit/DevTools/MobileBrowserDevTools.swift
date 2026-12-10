@@ -4,11 +4,12 @@ import WebKit
 
 /// The DevTools port on iPhone and iPad: what it exposes, and its life. A page
 /// of an allowed origin drives other tabs through it, so it serves that page
-/// over TLS. It is off at every launch: it hands whoever holds the token the
-/// logged-in sessions of the Spaces on screen, so it lasts only as long as the
-/// person keeps it on. What it never shows: a private window, a locked Space, a
-/// Space no window shows, and pages of an allowed origin, which are the
-/// clients' own.
+/// over TLS. It hands whoever holds the token the logged-in sessions of the
+/// Spaces on screen, so it lasts only as long as the person keeps it on: it is
+/// on for a fresh install and opens at launch until they turn it off, which
+/// Crest remembers across launches, as it does turning it back on. What it
+/// never shows: a private window, a locked Space, a Space no window shows, and
+/// pages of an allowed origin, which are the clients' own.
 @Observable
 @MainActor
 final class MobileBrowserDevTools: DevToolsBrowsing {
@@ -101,7 +102,19 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
 
     // MARK: - Actions - Lifecycle
 
+    /// Opens the port as Crest launches, when the person left it on or never
+    /// turned it off. A validation run that opens it itself is left to it.
+    func openAtLaunch() {
+        #if DEBUG
+            guard ProcessInfo.processInfo.environment["CREST_DEVTOOLS_PORT"] == nil else { return }
+        #endif
+        guard DevToolsLaunchChoice().opensAtLaunch else { return }
+        Task { await start() }
+    }
+
+    /// Turns the port on or off, and remembers the choice for later launches.
     func setOn(_ isOn: Bool) {
+        DevToolsLaunchChoice().remember(isOn)
         if isOn {
             Task { await start() }
         } else {

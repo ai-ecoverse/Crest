@@ -185,15 +185,18 @@ internal sealed class NativeWorkspaceImport {
     }
 
     /// The Space a manual setup's `space` brings into the import: the new
-    /// Space it makes, holding nothing yet, or the identity and profile of the
-    /// existing Space it names. `ApplySetup` gives it its name and look.
-    internal static SpaceState SetupSpace(SetupDraftSpace space) {
+    /// Space it makes, holding the tabs a new Space starts with, each taking
+    /// its identity from `ids`, used at `now`, or the identity and profile of
+    /// the existing Space it names. `ApplySetup` gives it its name and look.
+    internal static SpaceState SetupSpace(SetupDraftSpace space, IIdSource ids, DateTimeOffset now) {
         ArgumentNullException.ThrowIfNull(space);
+        ArgumentNullException.ThrowIfNull(ids);
         var customization = space.Customization;
         var settings = new SpaceSettings(customization.Name, customization.Symbol, customization.Accent, customization.Branding,
             StoredSessionCodec.DefaultBrowsingPreferences, StoredSessionCodec.DefaultCredentialPreferences, SpaceAccessPolicy.Open,
             IsSavedTabsExpanded: true, SavedTabsExpansionModifiedAt: null);
-        return new(space.SpaceId, space.ProfileId, settings, Folders: [], Tabs: [], SplitGroups: [], ArchivedTabs: [], History: []);
+        IReadOnlyList<TabState> tabs = space.IsNew ? SpaceTemplate.For(privateBrowsing: false).StartingTabs(ids.Next, now) : [];
+        return new(space.SpaceId, space.ProfileId, settings, Folders: [], tabs, SplitGroups: [], ArchivedTabs: [], History: []);
     }
 
     /// Applies a manual setup's Spaces in their order, a new Sub-Space joining

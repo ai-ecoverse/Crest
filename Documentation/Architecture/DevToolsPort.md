@@ -1,9 +1,12 @@
 # The DevTools port
 
-A person can turn on a port that speaks the Chrome DevTools Protocol, so that an
-agent running in a web page, such as SLICC, can drive other tabs. It exists for
+Crest opens a port that speaks the Chrome DevTools Protocol, so that an agent
+running in a web page, such as SLICC, can drive other tabs. It exists for
 iPhone and iPad, where an app has no other way in, and works on the Mac too. It
-is off at every launch and lasts until the person turns it off.
+is on for a fresh install and opens at every launch until the person turns it
+off in Settings. Crest remembers that choice across launches, and turning it
+back on, as `devTools.isOn` beside `devTools.allowedOrigins` in the app's own
+defaults on each device.
 
 ## Pieces
 

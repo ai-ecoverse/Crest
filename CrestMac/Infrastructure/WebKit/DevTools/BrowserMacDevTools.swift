@@ -5,9 +5,11 @@ import WebKit
 /// The DevTools port on the Mac: Chromium tabs pass through to the engine's
 /// own agent, and WebKit tabs answer as `WebKitDevToolsPage` does on iPhone. A
 /// Chromium page reaches plain `ws` on loopback, but WebKit refuses it from an
-/// `https` page, so a second port speaks TLS for WebKit's pages. Both are off
-/// at every launch, and neither shows a private window, a locked Space, or a
-/// page of an allowed origin.
+/// `https` page, so a second port speaks TLS for WebKit's pages. Both are on
+/// for a fresh install and open at launch until the person turns them off,
+/// which Crest remembers across launches, as it does turning them back on.
+/// Neither shows a private window, a locked Space, or a page of an allowed
+/// origin.
 @Observable
 @MainActor
 final class BrowserMacDevTools: DevToolsBrowsing {
@@ -43,7 +45,16 @@ final class BrowserMacDevTools: DevToolsBrowsing {
 
     // MARK: - Actions - Lifecycle
 
+    /// Opens the port as Crest launches, when the person left it on or never
+    /// turned it off.
+    func openAtLaunch() {
+        guard DevToolsLaunchChoice().opensAtLaunch else { return }
+        Task { await start() }
+    }
+
+    /// Turns the port on or off, and remembers the choice for later launches.
     func setOn(_ isOn: Bool) {
+        DevToolsLaunchChoice().remember(isOn)
         if isOn {
             Task { await start() }
         } else {
