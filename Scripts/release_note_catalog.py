@@ -73,7 +73,8 @@ ENTRY_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 NOTE_FREE_FOLDERS = ("Documentation/", "HelpCenter/", ".github/", ".agents/", ".claude/", "ci_scripts/", "Scripts/")
 # Engine and packaging scripts shape what ships.
 NOTED_FOLDERS = ("Scripts/control-plane/",)
-NOTE_FREE_FILES = (VERSION_FILE_PATH, "LICENSE", "NOTICE")
+# The root npm manifests hold CI tooling only; the apps never read them.
+NOTE_FREE_FILES = (VERSION_FILE_PATH, "LICENSE", "NOTICE", "package.json", "package-lock.json")
 
 
 class CatalogValidationError(ValueError):
