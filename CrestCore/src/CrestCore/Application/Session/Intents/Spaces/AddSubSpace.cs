@@ -7,10 +7,12 @@ namespace CrestCore.Contracts;
 /// Space's group, whose primary it becomes when it is on its own. The new Space
 /// wears the next number of the Space's name and copies its look and settings;
 /// while the group shows separate pinned tabs it also gets copies of the
-/// Space's pinned tabs. It starts with one Start Page tab and a profile of its
-/// own that it never browses with while it is a Sub-Space. It opens with the
-/// group when this process unlocked the group, and the window that asked shows
-/// it.
+/// Space's pinned tabs. It starts with the tabs a new Space starts with, SLICC
+/// pinned after those copies unless they already hold it or fill the pinned
+/// tabs, and one Start Page tab, and with a profile of its own that it never
+/// browses with while it is a Sub-Space. It opens with the group when this
+/// process unlocked the group, and the window that asked shows it on its Start
+/// Page.
 public sealed record AddSubSpace(Guid WorkspaceId, Guid WindowId, Guid SpaceId, Guid FromSpaceId) : SessionIntent(WorkspaceId) {
     #region Actions - Session
 
@@ -27,15 +29,21 @@ public sealed record AddSubSpace(Guid WorkspaceId, Guid WindowId, Guid SpaceId, 
             ? [.. from.Tabs.Where(tab => tab.IsPinned).Select(tab => Copy(tab, turn.Ids.Next(), turn.Now))] : [];
         var space = made with {
             Settings = from.Settings with { Name = SpaceCustomization.NextName(from.Settings.Name, basis.Spaces.Select(space => space.Settings.Name)) },
-            Tabs = [.. pins, .. made.Tabs],
+            Tabs = [.. pins, .. made.Tabs.Where(tab => !tab.IsPinned || Fits(tab, pins))],
             Membership = SpaceMembership.Joining(primary, turn.Now)
         };
         var spaces = basis.Spaces.ToList();
         spaces.Insert(spaces.IndexOf(from) + 1, space);
         var pending = basis.DeletingSpaceIds;
-        var followUp = new WindowFollowUp(workspace.IssuingWindow(WindowId)).ShowSpace(space.Id).ShowTab(space.Id, made.Tabs[0].Id);
+        var followUp = new WindowFollowUp(workspace.IssuingWindow(WindowId)).ShowSpace(space.Id).ShowTab(space.Id, space.FallbackTab());
         return new(basis with { Spaces = SpaceGroup.Regrouped(spaces, pending) }, SyncStaging.Creation, followUp);
     }
+
+    /// Whether the new Space's own pinned tab `tab` joins the copies `pins`
+    /// of the Space's pinned tabs: while none of them belongs to its address
+    /// and the pinned tabs have room for it.
+    private static bool Fits(TabState tab, IReadOnlyList<TabState> pins) =>
+        pins.Count < TabPlacement.PinnedCapacity && pins.All(pin => pin.SavedAddress != tab.SavedAddress);
 
     /// A copy of the pinned tab `tab` named `id`, at the address it belongs to.
     private static TabState Copy(TabState tab, Guid id, DateTimeOffset now) => tab with {

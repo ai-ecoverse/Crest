@@ -51,7 +51,7 @@ The Spaces of a group show their primary's pinned tabs, and one pinned tab opens
 
 ## Make a Sub-Space
 
-On Mac, open Settings and right-click a Space in the sidebar, or open the **…** menu on its page, then choose **New Sub-Space**. You can also click **+** after the crests on a group's page, or right-click an empty part of the browser sidebar. The new Sub-Space copies the Space's look and settings, starts with one Start Page tab, and opens on its own page in Settings.
+On Mac, open Settings and right-click a Space in the sidebar, or open the **…** menu on its page, then choose **New Sub-Space**. You can also click **+** after the crests on a group's page, or right-click an empty part of the browser sidebar. The new Sub-Space copies the Space's look and settings, starts with SLICC pinned and one Start Page tab, and opens on its own page in Settings.
 
 On iPhone and iPad, open **Settings → Spaces**, touch and hold a Space, then choose **New Sub-Space**.
 

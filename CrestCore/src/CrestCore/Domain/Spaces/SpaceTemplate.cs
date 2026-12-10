@@ -6,12 +6,18 @@ namespace CrestCore.Domain;
 /// accent and look, what it searches and keeps, whether it offers to save
 /// passwords, and the tabs it starts with. Every new Space has a profile of
 /// its own and opens freely. An ordinary Space takes the next accent in turn
-/// and wears that accent's house look; a private one wears the private look
-/// and never offers to save or sync passwords. Both start with one Start Page
-/// tab. The Getting Started practice starts from its own Space, holding the
-/// practice tabs, and a first launch from the Personal Space.
+/// and wears that accent's house look, and starts with SLICC pinned and one
+/// Start Page tab; a private one wears the private look, never offers to save
+/// or sync passwords, and starts with one Start Page tab alone. The Getting
+/// Started practice starts from its own Space, holding the practice tabs, and
+/// a first launch from the Personal Space.
 public sealed class SpaceTemplate {
     #region Static Variables
+
+    /// The address and title of SLICC, the agent every new ordinary Space
+    /// keeps pinned.
+    internal const string SliccAddress = "https://www.sliccy.ai/7/";
+    internal const string SliccTitle = "SLICC";
 
     /// A new Space keeps what it browses until the person chooses otherwise.
     private static readonly DataRetentionPreferences KeepsEverything = new(DataRetention.Forever, DataRetention.Forever,
@@ -41,7 +47,7 @@ public sealed class SpaceTemplate {
 
     public static readonly SpaceTemplate Ordinary = new(isPrivate: false, name: number => $"Space {number}",
         symbol: "square.grid.2x2.fill", accent: number => SpaceAccent.All[(number - 1) % SpaceAccent.All.Count],
-        look: accent => accent.House, browsing: OrdinaryBrowsing, credentials: SavesPasswords, tabs: StartPage);
+        look: accent => accent.House, browsing: OrdinaryBrowsing, credentials: SavesPasswords, tabs: SliccAndStartPage);
 
     public static readonly SpaceTemplate Private = new(isPrivate: true, name: number => number == 1 ? "Private" : $"Private {number}",
         symbol: "eyeglasses", accent: _ => SpaceAccent.Indigo, look: _ => PrivateLook,
@@ -61,11 +67,11 @@ public sealed class SpaceTemplate {
         tabs: (tabIds, now) => [.. PracticeTab.All.Select(tab => tab.Opened(tabIds(), now))]);
 
     /// The one Space a first launch starts with when nothing is carried to it:
-    /// Personal, wearing Crest's own house look, with one Start Page tab. No
-    /// new Space comes from it.
+    /// Personal, wearing Crest's own house look, with SLICC pinned and one
+    /// Start Page tab. No new Space comes from it.
     public static readonly SpaceTemplate FirstInstall = new(isPrivate: false, name: _ => "Personal", symbol: "person.fill",
         accent: _ => SpaceAccent.Indigo, look: accent => accent.House, browsing: OrdinaryBrowsing, credentials: SavesPasswords,
-        tabs: StartPage);
+        tabs: SliccAndStartPage);
 
     #endregion
 
@@ -124,7 +130,15 @@ public sealed class SpaceTemplate {
         var shade = accent(number);
         var settings = new SpaceSettings(name(number), symbol, shade, look(shade), browsing, credentials, SpaceAccessPolicy.Open,
             IsSavedTabsExpanded: true, SavedTabsExpansionModifiedAt: null);
-        return new(spaceId, profileId, settings, Folders: [], Tabs: tabs(tabIds, now), SplitGroups: [], ArchivedTabs: [], History: []);
+        return new(spaceId, profileId, settings, Folders: [], Tabs: StartingTabs(tabIds, now), SplitGroups: [], ArchivedTabs: [],
+            History: []);
+    }
+
+    /// The tabs a new Space of this template starts with, each taking its
+    /// identity from `tabIds`, used at `now`.
+    public IReadOnlyList<TabState> StartingTabs(Func<Guid> tabIds, DateTimeOffset now) {
+        ArgumentNullException.ThrowIfNull(tabIds);
+        return tabs(tabIds, now);
     }
 
     /// One Start Page tab, open.
@@ -133,6 +147,15 @@ public sealed class SpaceTemplate {
         return [new TabState(tabIds(), content.Name, Url: null, NativeContent: null, SavedUrl: null, content.Symbol, FaviconUrl: null,
             IconAccent: null, StoredIconMode: null, TabPlacement.Current, FolderId: null, SplitGroupId: null, now,
             PositionModifiedAt: null, CustomTitle: null, TitleModifiedAt: null, KeepsPageLoaded: false)];
+    }
+
+    /// SLICC pinned, saved at its address, then one Start Page tab, open, which
+    /// the Space falls back to showing.
+    private static IReadOnlyList<TabState> SliccAndStartPage(Func<Guid> tabIds, DateTimeOffset now) {
+        var slicc = new TabState(tabIds(), SliccTitle, SliccAddress, NativeContent: null, SavedUrl: null, TabIconMode.WebSymbol,
+            FaviconUrl: null, IconAccent: null, StoredIconMode: null, TabPlacement.Pinned, FolderId: null, SplitGroupId: null, now,
+            PositionModifiedAt: null, CustomTitle: null, TitleModifiedAt: null, KeepsPageLoaded: false).SavedAt(SliccAddress);
+        return [slicc, .. StartPage(tabIds, now)];
     }
 
     #endregion
