@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "new-spaces-pin-slicc",
+      "category": "new",
+      "message": "New Spaces start with SLICC pinned beside their Start Page."
+    },
+    {
+      "id": "devtools-port-on-by-default",
+      "category": "improved",
+      "message": "The DevTools port is on from the start, and Crest remembers when you turn it off or back on.",
+      "platforms": ["mac", "ios"]
+    }
+  ]
+}
