@@ -9,7 +9,7 @@ struct BrowserVaultAccess: Equatable, Sendable {
 
     private static let embeddersKey = "devTools.allowedOrigins"
     private static let vaultsKey = "devTools.vaultOrigins"
-    private static let defaultEmbedders = ["https://seven.sliccy.ai"]
+    private static let defaultEmbedders = ["https://www.sliccy.ai"]
     private static let defaultVaults = ["https://vault.sliccy.ai"]
 
     /// What the person allowed, which stays on this device.

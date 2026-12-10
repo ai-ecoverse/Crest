@@ -14,7 +14,7 @@ final class BrowserMacDevTools: DevToolsBrowsing {
     // MARK: - Static Variables
 
     private static let allowedOriginsKey = "devTools.allowedOrigins"
-    private static let defaultOrigins = ["https://seven.sliccy.ai"]
+    private static let defaultOrigins = ["https://www.sliccy.ai"]
 
     // MARK: - Variables
 

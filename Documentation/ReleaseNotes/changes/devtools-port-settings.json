@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "devtools-port-settings-layout",
+      "category": "fixed",
+      "message": "DevTools port settings on iPhone and iPad sit in a proper Settings list, with buttons to add and remove allowed websites.",
+      "platforms": ["mac", "ios"]
+    },
+    {
+      "id": "devtools-port-www-sliccy",
+      "category": "improved",
+      "message": "The DevTools port allows SLICC at www.sliccy.ai by default.",
+      "platforms": ["mac", "ios"]
+    }
+  ]
+}
