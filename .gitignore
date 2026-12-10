@@ -73,3 +73,6 @@ __pycache__/
 
 # The fork CI pipeline's npm tooling
 /node_modules/
+
+# Sliccy Browser files Fork/Sliccy/brand.py writes for each build
+/Fork/Sliccy/.generated/
