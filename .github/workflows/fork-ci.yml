@@ -1,0 +1,142 @@
+name: Fork CI
+
+# ai-ecoverse's checks for this fork. The workflows inherited from upstream
+# Crest stay in the tree but are disabled here, since they need upstream's
+# runners. The shared pipeline runs the Linux checks (npm run lint and
+# npm test) and the Claude and Codex reviews; the Apple jobs build the apps on
+# GitHub's Xcode 27 runners.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  issues: write
+  pull-requests: write
+  statuses: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: fork-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ai-ecoverse/slicc-shared-web/.github/workflows/pipeline.yml@v3.11.2
+    secrets: inherit
+    with:
+      runs-on: ubuntu-latest
+      light-runs-on: ubuntu-latest
+      timeout-minutes: 30
+      review-timeout-minutes: 90
+      shards: 1
+      require-tests: false
+      test-model: 'off'
+      review-prompt: |
+        CREST
+
+        This repository is ai-ecoverse's fork of Crest (upstream: crest-browser/Crest), a browser with a C# core (CrestCore), Swift apps for macOS (CrestMac) and iPhone and iPad (CrestMobile) with shared code in CrestShared, and a patched Chromium engine (CrestEngines/Chromium). AGENTS.md and .agents/skills/crest-contribution/SKILL.md are the contract every change follows; CONTRIBUTING.md and Documentation/RepositoryGuardrails.md are the base rules. `git diff origin/main...HEAD`, or `$RUNNER_TEMP/review/context/pr.diff`, is the change.
+
+        You run on Linux, so you can't build the Apple apps: this workflow's Apple jobs build the Mac app, the iOS app and the Chromium host on macOS in parallel with you, and the pull request's Validation section says what else ran. `npm run lint` and `npm test` run the core's tests, its analyzers, the generated-contract check and the script contracts; run them, or the parts a change touches. The four browsers are unused for this repository.
+
+        Look for real defects, in this order:
+        1. Security and privacy: Space and browsing-profile isolation, private windows, locked Spaces, Keychain access, the agent endpoint and DevTools port (who may connect, which pages they reach), download and update trust, and secrets that must never reach a log.
+        2. Architecture: the core owns shared state, and Swift sends intents instead of mutating it; shared code never calls WebKit or Chromium directly; contracts are typed records, never strings or codes; generated files (CrestShared/Infrastructure/Core/Generated, CrestContracts/include, ContractCodec.g.cs) match their generator; addresses leaving Crest go through Super Copy.
+        3. Engine inputs: a change under CrestEngines/Chromium (Patches, Overlay, Layers, host headers) or to the shared engine contract headers needs a newly published engine for each host it touches. The pull request must say which hosts, and desktop- or Windows-only code belongs in Layers/, never in the shared Overlay/ or Patches/.
+        4. Versions and release notes: a pull request never changes Config/Version.xcconfig or CURRENT_PROJECT_VERSION. An app change adds exactly one new fragment in Documentation/ReleaseNotes/changes/ with user-facing entries, and never edits an existing entry.
+        5. Tests: permanent tests only for contracts that break silently (persistence and migration, privacy and authorization, extension compatibility, Space and window ownership, native input routing, the sync codec); no tests of appearance, copy or file layout; no temporary probes left behind.
+        6. UI rules: a single window, the design system's controls and tokens, an icon on every menu item, no modal notices.
+
+        Don't report style preferences, or anything you haven't confirmed in the code or by a run. Deny for a confirmed security or isolation problem, data loss, a crash, a broken contract or generated file, a missing engine-input note, or a behaviour change without its test. A narrow problem with a workaround gets a comment and an approval.
+
+  chromium-host:
+    name: Build Chromium product host
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/prepare-apple-build
+
+      - uses: ./.github/actions/check-sources
+
+      - name: Build Chromium product host
+        run: |
+          xcodebuild build \
+            -project Crest.xcodeproj \
+            -scheme CrestChromiumUIProduct \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/crest-build-derived-data" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Check native contracts against the built core
+        run: |
+          core="$RUNNER_TEMP/crest-build-derived-data/Build/Products/Release/CrestCore"
+          clang -std=c11 -Wall -Wextra -Werror -I CrestContracts/include \
+            CrestContracts/tests/native_abi.c "$core/CrestCore.Native.dylib" \
+            -Wl,-rpath,"$core" -o "$core/native-abi"
+          "$core/native-abi"
+          clang++ -std=c++20 -Wall -Wextra -Werror -Wconversion -I CrestContracts/include \
+            CrestContracts/tests/engine_abi.cc "$core/CrestCore.Native.dylib" \
+            -Wl,-rpath,"$core" -o "$core/engine-abi"
+          "$core/engine-abi"
+
+  mac-app:
+    name: Build macOS
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/prepare-apple-build
+
+      - name: Build macOS and its tests
+        run: |
+          # $(inherited) is xcodebuild's, not the shell's.
+          # shellcheck disable=SC2016
+          xcodebuild build-for-testing \
+            -project Crest.xcodeproj \
+            -scheme Crest \
+            -configuration Release \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath "$RUNNER_TEMP/crest-build-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            ENABLE_TESTABILITY=YES \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) CREST_TEST_FIXTURES'
+
+  ios-app:
+    name: Build iOS
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/prepare-apple-build
+
+      - name: Build iOS and its tests
+        run: |
+          # $(inherited) is xcodebuild's, not the shell's.
+          # shellcheck disable=SC2016
+          xcodebuild build-for-testing \
+            -project Crest.xcodeproj \
+            -scheme CrestMobile \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/crest-build-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            ENABLE_TESTABILITY=YES \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) CREST_TEST_FIXTURES'
