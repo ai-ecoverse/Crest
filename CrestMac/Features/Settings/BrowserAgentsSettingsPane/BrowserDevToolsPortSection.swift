@@ -31,15 +31,33 @@ struct BrowserDevToolsPortSection: View {
             ForEach(devTools.allowedOrigins, id: \.self) { origin in
                 HStack {
                     Text(verbatim: origin)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                     Spacer()
-                    Button("Remove") { devTools.disallow(origin) }
+                    Button {
+                        devTools.disallow(origin)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(CrestChromeButtonStyle())
+                    .accessibilityLabel("Remove \(origin)")
+                    .help("Remove \(origin)")
                 }
             }
-            TextField("https://example.com", text: $newOrigin)
-                .onSubmit {
-                    devTools.allow(newOrigin)
-                    newOrigin = ""
-                }
+            HStack(spacing: CrestSettingRowMetrics.controlSpacing) {
+                TextField("Website", text: $newOrigin, prompt: Text(verbatim: "https://example.com"))
+                    .labelsHidden()
+                    .textContentType(.URL)
+                    .autocorrectionDisabled()
+                    .onSubmit(addOrigin)
+                Button("Add", action: addOrigin)
+                    .disabled(newOrigin.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
         }
+    }
+
+    private func addOrigin() {
+        devTools.allow(newOrigin)
+        newOrigin = ""
     }
 }

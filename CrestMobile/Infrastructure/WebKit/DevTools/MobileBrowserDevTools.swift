@@ -15,7 +15,7 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
     // MARK: - Static Variables
 
     private static let allowedOriginsKey = "devTools.allowedOrigins"
-    private static let defaultOrigins = ["https://seven.sliccy.ai"]
+    private static let defaultOrigins = ["https://www.sliccy.ai"]
     /// How often pages a client depends on are put back in a window.
     private static let parkingInterval: Duration = .seconds(1)
 

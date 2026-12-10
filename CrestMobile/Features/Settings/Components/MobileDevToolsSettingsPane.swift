@@ -6,32 +6,55 @@ struct MobileDevToolsSettingsPane: View {
     @State private var newOrigin = ""
 
     var body: some View {
-        Section {
-            Toggle("DevTools Port", isOn: Binding(get: { devTools.isOn }, set: devTools.setOn))
-            if let endpoint = devTools.endpoint {
-                LabeledContent("Port", value: String(endpoint.port))
-            }
-            if let failure = devTools.failure {
-                Text(failure).foregroundStyle(.secondary)
-            }
-        } footer: {
-            Text("Allowed websites can control your open tabs, with your logins, until you turn this off.")
-        }
-        Section("Allowed Websites") {
-            ForEach(devTools.allowedOrigins, id: \.self) { origin in
-                Text(origin)
-            }
-            .onDelete { offsets in
-                offsets.map { devTools.allowedOrigins[$0] }.forEach(devTools.disallow)
-            }
-            TextField("https://example.com", text: $newOrigin)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-                .onSubmit {
-                    devTools.allow(newOrigin)
-                    newOrigin = ""
+        BrowserSettingsPane(.agents) {
+            Section {
+                Toggle("DevTools Port", isOn: Binding(get: { devTools.isOn }, set: devTools.setOn))
+                if let endpoint = devTools.endpoint {
+                    LabeledContent("Port", value: String(endpoint.port))
                 }
+                if let failure = devTools.failure {
+                    Text(failure)
+                        .font(CrestTypography.metadata)
+                        .foregroundStyle(CrestColor.textSecondary)
+                }
+            } footer: {
+                CrestFormFootnote(
+                    "Allowed websites can control your open tabs, with your logins, until you turn this off."
+                )
+            }
+            Section("Allowed Websites") {
+                ForEach(devTools.allowedOrigins, id: \.self) { origin in
+                    HStack {
+                        Text(verbatim: origin)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer()
+                        Button {
+                            devTools.disallow(origin)
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(CrestChromeButtonStyle())
+                        .accessibilityLabel("Remove \(origin)")
+                    }
+                }
+                HStack(spacing: CrestSettingRowMetrics.controlSpacing) {
+                    TextField("Website", text: $newOrigin, prompt: Text(verbatim: "https://example.com"))
+                        .labelsHidden()
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onSubmit(addOrigin)
+                    Button("Add", action: addOrigin)
+                        .disabled(newOrigin.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
         }
+    }
+
+    private func addOrigin() {
+        devTools.allow(newOrigin)
+        newOrigin = ""
     }
 }
