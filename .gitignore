@@ -70,3 +70,6 @@ __pycache__/
 # Local investigation and submission artifacts
 /Documentation/Audits/
 /Documentation/Launch/
+
+# The fork CI pipeline's npm tooling
+/node_modules/

@@ -1,0 +1,12 @@
+{
+  "name": "crest-fork-ci",
+  "private": true,
+  "description": "Runs ai-ecoverse's shared CI and review pipeline for this fork of Crest",
+  "scripts": {
+    "lint": ".github/fork/checks.sh lint",
+    "test": ".github/fork/checks.sh test"
+  },
+  "devDependencies": {
+    "@ai-ecoverse/slicc-shared-web": "3.11.2"
+  }
+}

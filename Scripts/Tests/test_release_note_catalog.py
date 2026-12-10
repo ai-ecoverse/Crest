@@ -157,6 +157,8 @@ class ReleaseNoteCatalogTests(unittest.TestCase):
 
         self.start_pull_request()
         (self.repository / "README.md").write_text("Crest\n")
+        (self.repository / "package.json").write_text("{}\n")
+        (self.repository / "package-lock.json").write_text("{}\n")
         documentation = self.check_pull_request()
         self.assertEqual(documentation.returncode, 0, documentation.stderr)
 
