@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "id": "fork-ci-pipeline",
+      "category": "internal",
+      "message": "Review the fork's pull requests with ai-ecoverse's shared pipeline and build the Apple apps on GitHub's Xcode 27 runners"
+    }
+  ]
+}
