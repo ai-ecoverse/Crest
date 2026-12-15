@@ -60,7 +60,7 @@ public sealed partial class BrowserContractsTests {
         var parts = StoredParts(directory.File);
         Assert.DoesNotContain("selectedTabID", Encoding.UTF8.GetString(parts["core"]), StringComparison.Ordinal);
         using var connection = SqliteConnection.Open(directory.File, Sqlite.OpenReadOnly);
-        Assert.Equal(1, connection.ReadUserVersion());
+        Assert.Equal(2, connection.ReadUserVersion());
 
         var (relaunched, persistent, _) = DeviceApp(directory);
         using var relaunchedDisposal = relaunched;

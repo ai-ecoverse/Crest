@@ -25,9 +25,28 @@ public sealed unsafe partial class BrowserContractsTests {
         public void Dispose() => Directory.Delete(Path, recursive: true);
     }
 
+    /// The parts `file` holds as a file of shared Spaces holds them: in a file
+    /// that keeps each Space in a file of its own, each Space's record is read
+    /// back into the core part and its history is a part beside it, from the
+    /// Space's live file, or from the recovery copy a recovery checkpoint names.
     private static Dictionary<string, byte[]> StoredParts(string file) {
         using var connection = SqliteConnection.Open(file, Sqlite.OpenReadOnly);
-        return connection.Parts().ToDictionary(part => part, part => connection.Read(part)!, StringComparer.Ordinal);
+        var parts = connection.Parts().ToDictionary(part => part, part => connection.Read(part)!, StringComparer.Ordinal);
+        if (connection.ReadUserVersion() < 2 || !parts.TryGetValue("core", out var core)) return parts;
+        Guid? recovery = parts.Remove("recovery", out var identity) ? new Guid(identity) : null;
+        var document = JsonNode.Parse(core)!.AsObject();
+        var records = new JsonArray();
+        foreach (var reference in document["spaces"]!.AsArray()) {
+            var (spaceId, revisions) = SpaceStore.Referenced(reference);
+            var contents = SpaceStore.Read(Path.GetDirectoryName(file)!, spaceId, revisions, recovery);
+            records.Add(JsonNode.Parse(contents.Record));
+            parts["history." + spaceId.ToString("D").ToUpperInvariant()] = contents.History;
+        }
+        document["spaces"] = records;
+        var buffer = new System.Buffers.ArrayBufferWriter<byte>();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(buffer)) document.WriteTo(writer);
+        parts["core"] = buffer.WrittenSpan.ToArray();
+        return parts;
     }
 
     private static void AssertSameParts(Dictionary<string, byte[]> expected, Dictionary<string, byte[]> actual) {
@@ -109,7 +128,7 @@ public sealed unsafe partial class BrowserContractsTests {
     }
 
     [Fact]
-    public void ASessionTheInstalledAppWroteLoadsAndIsWrittenBackUnchanged() {
+    public void ASessionTheInstalledAppWroteLoadsAndMovesEachSpaceIntoAFileOfItsOwnUnchanged() {
         using var directory = new StorageDirectory();
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Storage", "Fixtures", "installed-session.sqlite"), directory.File);
         var original = StoredParts(directory.File);
@@ -125,9 +144,15 @@ public sealed unsafe partial class BrowserContractsTests {
             Assert.Equal(27, journal["pendingRecordIDs"]!.AsArray().Count);
         }
 
-        // The launch save found nothing to change, and recovery kept the file as it was.
+        // The launch save changed nothing but where each Space is kept, and
+        // recovery kept the file as it was.
         AssertSameParts(original, StoredParts(directory.File));
         AssertSameParts(original, StoredParts(directory.Recovery));
+        using var connection = SqliteConnection.Open(directory.File, Sqlite.OpenReadOnly);
+        Assert.Equal(2, connection.ReadUserVersion());
+        Assert.Equal(["core", "journal"], connection.Parts().Order(StringComparer.Ordinal));
+        Assert.Equal(CrestCore.Application.StoredSession.References(connection.Read("core")!).Select(reference => reference.SpaceId).Order(),
+            SpaceStore.Stored(directory.Path).Order());
     }
 
     [Fact]
@@ -334,7 +359,7 @@ public sealed unsafe partial class BrowserContractsTests {
         var journal = JournalDocument(SyncTabRecord(Guid.NewGuid(), Guid.NewGuid(), 1, Guid.NewGuid()));
 
         using (var newer = new StorageDirectory()) {
-            WriteStoredFile(newer.File, document, journal, version: 2);
+            WriteStoredFile(newer.File, document, journal, version: 3);
             var bytes = File.ReadAllBytes(newer.File);
             Assert.IsType<StorageFromNewerApp>(Assert.Throws<Rejected>(() => new CrestApp(new AppConfiguration(newer.Path, DevicePlatform.Desktop))).Rejection);
             Assert.Equal(bytes, File.ReadAllBytes(newer.File));

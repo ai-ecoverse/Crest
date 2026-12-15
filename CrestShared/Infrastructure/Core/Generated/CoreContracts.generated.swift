@@ -1289,6 +1289,8 @@ enum Rejection: Equatable, Error, Sendable {
     case linkRouteExists(LinkRouteExists)
     case linkRouteUnavailable(LinkRouteUnavailable)
     case linkRoutesFull(LinkRoutesFull)
+    case managedSpaceExists(ManagedSpaceExists)
+    case managedSpaceKeepsApart(ManagedSpaceKeepsApart)
     case mediaSessionLimitReached(MediaSessionLimitReached)
     case mismatchedCodeLength(MismatchedCodeLength)
     case noArchivedTabs(NoArchivedTabs)
@@ -1900,6 +1902,16 @@ enum Rejection: Equatable, Error, Sendable {
         if case .linkRoutesFull(let value) = self { value } else { nil }
     }
 
+    /// The `ManagedSpaceExists` this rejection carries, or nil for another member.
+    var managedSpaceExists: ManagedSpaceExists? {
+        if case .managedSpaceExists(let value) = self { value } else { nil }
+    }
+
+    /// The `ManagedSpaceKeepsApart` this rejection carries, or nil for another member.
+    var managedSpaceKeepsApart: ManagedSpaceKeepsApart? {
+        if case .managedSpaceKeepsApart(let value) = self { value } else { nil }
+    }
+
     /// The `MediaSessionLimitReached` this rejection carries, or nil for another member.
     var mediaSessionLimitReached: MediaSessionLimitReached? {
         if case .mediaSessionLimitReached(let value) = self { value } else { nil }
@@ -2433,6 +2445,8 @@ enum Rejection: Equatable, Error, Sendable {
         case .invalidSyncRecords(let value): value.message
         case .legacyCloudStateUnreadable(let value): value.message
         case .linkRouteUnavailable(let value): value.message
+        case .managedSpaceExists(let value): value.message
+        case .managedSpaceKeepsApart(let value): value.message
         case .noIncludedSpaces(let value): value.message
         case .noManualSetup(let value): value.message
         case .noSetup(let value): value.message
@@ -5637,6 +5651,11 @@ struct CreateFolder: Intent, SessionIntent, Equatable, Sendable {
     let isGroup: Bool
 }
 
+struct CreateManagedSpace: Intent, SessionIntent, Equatable, Sendable {
+    let workspaceID: UUID
+    let spaceID: UUID
+}
+
 struct CreatePage: Equatable, Sendable {
     let pageID: UUID
     let profileID: UUID
@@ -8751,6 +8770,22 @@ struct MainMenuBar: Query, Equatable, Sendable {
     let pageID: UUID?
     let pageFacts: CommandPageFacts?
     let canCheckForUpdates: Bool
+}
+
+struct ManagedSpaceExists: Equatable, Sendable {
+    let spaceID: UUID
+
+    var message: LocalizedStringResource {
+        LocalizedStringResource("There's already a work Space.")
+    }
+}
+
+struct ManagedSpaceKeepsApart: Equatable, Sendable {
+    let spaceID: UUID
+
+    var message: LocalizedStringResource {
+        LocalizedStringResource("The work Space keeps its tabs apart from other Spaces.")
+    }
 }
 
 struct MediaSessionArbitration: Equatable, Sendable {
@@ -13491,6 +13526,7 @@ struct SpaceState: Equatable, Sendable, Identifiable {
     let archivedTabs: [ArchivedTabState]
     let history: [HistoryEntryState]
     let membership: SpaceMembership?
+    let isManaged: Bool
     let profileID: UUID
     let pinOwnerID: UUID?
     let sidebar: SidebarOutline
@@ -13508,6 +13544,7 @@ struct SpaceState: Equatable, Sendable, Identifiable {
         var archivedTabs: [ArchivedTabState.Seed]
         var history: [HistoryEntryState]
         var membership: SpaceMembership?
+        var isManaged: Bool
     }
 
     /// The record's fields alone, as a platform sends it back.
@@ -13521,7 +13558,8 @@ struct SpaceState: Equatable, Sendable, Identifiable {
             splitGroups: splitGroups.map(\.seed),
             archivedTabs: archivedTabs.map(\.seed),
             history: history,
-            membership: membership
+            membership: membership,
+            isManaged: isManaged
         )
     }
 }

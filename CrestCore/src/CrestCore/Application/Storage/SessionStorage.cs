@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json.Nodes;
 
 using CrestCore.Contracts;
 
@@ -6,7 +7,21 @@ namespace CrestCore.Application;
 
 /// The session file the core owns: `session.sqlite` in the host's storage
 /// directory, with the table, part names and pragmas every earlier release
-/// used, so a rollback build still reads it.
+/// used. Since storage version 2 each Space keeps its record and history in a
+/// file of its own, a `SpaceStore` under `Spaces/`, and the session file's core
+/// part names the revisions of each that belong to the session; a file an
+/// earlier release wrote, which kept every Space in the core part and each
+/// history in a part of its own, is read as it is and takes the new layout with
+/// the next session it saves. A build that predates the layout refuses a file
+/// that has it as one from a newer app.
+///
+/// A save writes each Space whose record or history changed into the Space's
+/// file first, at a new revision, and then commits the session file's
+/// transaction that names it, so the session file's commit is the one moment a
+/// save takes effect: a crash before it leaves the session as it was, and the
+/// revisions it wrote go once the Space's file next opens. Removing a Space
+/// from the session removes its directory once the commit that removed it is
+/// on disk.
 ///
 /// One connection writes the file, one writer at a time. Accepted revisions
 /// are saved behind by one worker thread, which gathers them for a moment,
@@ -25,6 +40,15 @@ namespace CrestCore.Application;
 /// are announced only after every storage lock is released.
 internal sealed partial class SessionStorage : IDisposable {
     #region Types
+
+    /// What the files held of a Space when the session file last committed:
+    /// the revisions it names and the digests of their bytes.
+    private sealed record WrittenSpace(SpaceStore.Revisions Revisions, byte[] RecordHash, byte[] HistoryHash);
+
+    /// What a validated file held: its parts, its storage version, the session
+    /// they decode to, and what each Space's file held at the revisions named.
+    private sealed record Loaded(Dictionary<string, byte[]> Parts, int Version, StoredSession Session,
+        IReadOnlyDictionary<Guid, (SpaceStore.Revisions Revisions, SpaceStore.Contents Contents)> Spaces);
 
     /// The newest value of one kind the file was handed and has not written.
     /// It supersedes every earlier one, so writing it writes them all:
@@ -62,7 +86,10 @@ internal sealed partial class SessionStorage : IDisposable {
     private static readonly string[] SidecarSuffixes = ["-wal", "-shm"];
     /// The rollback journal SQLite keeps beside a checkpoint copy while it writes.
     private const string RollbackJournalSuffix = "-journal";
-    private const int StorageVersion = 1;
+    private const int StorageVersion = 2;
+    /// The version of a file whose core part keeps every Space and whose
+    /// histories are parts beside it, as every release before Space files wrote.
+    private const int SharedSpacesVersion = 1;
     /// How long the worker gathers revisions after the first unwritten one
     /// before saving the newest. A page load reports its address, title and
     /// icon in quick succession, and each would otherwise encode and commit
@@ -89,6 +116,13 @@ internal sealed partial class SessionStorage : IDisposable {
     /// small and are verified against SQLite before replay or completion.
     private readonly Dictionary<string, byte[]> writtenReceipts;
     private SessionState? writtenSession;
+    /// The storage version the file holds: one with shared Spaces takes the
+    /// Space files with the next session it saves.
+    private int storedVersion;
+    /// What each Space's file held when the session file last committed, and
+    /// the Space files open for writing.
+    private readonly Dictionary<Guid, WrittenSpace> writtenSpaces = [];
+    private readonly Dictionary<Guid, SpaceStore> openSpaces;
     private NativeSyncJournal? writtenJournal;
     /// The newest accepted session revision not yet written.
     private Unwritten<(SessionState Session, ulong Revision)>? pending;
@@ -141,13 +175,19 @@ internal sealed partial class SessionStorage : IDisposable {
 
     #region Constructors
 
-    private SessionStorage(string directory, SqliteConnection connection, Dictionary<string, byte[]> parts, SessionState? session,
-        NativeSyncJournal? journal, DeviceRecords? device, CloudTransportRecord? cloudTransport, Action<Change> announce) {
+    private SessionStorage(string directory, SqliteConnection connection, Loaded loaded, Dictionary<Guid, SpaceStore> spaces,
+        DeviceRecords? device, CloudTransportRecord? cloudTransport, Action<Change> announce) {
         Directory = directory;
         this.connection = connection;
+        var parts = loaded.Parts;
+        var (session, journal) = (loaded.Session.Session, loaded.Session.Journal);
         writtenHashes = new(parts.Count, StringComparer.Ordinal);
         writtenReceipts = new(StringComparer.Ordinal);
         foreach (var (part, data) in parts) RecordWritten(part, data);
+        foreach (var (spaceId, (revisions, contents)) in loaded.Spaces)
+            writtenSpaces[spaceId] = new(revisions, SHA256.HashData(contents.Record), SHA256.HashData(contents.History));
+        openSpaces = spaces;
+        storedVersion = loaded.Version;
         writtenSession = session;
         Device = device;
         CloudTransport = cloudTransport;
@@ -182,24 +222,35 @@ internal sealed partial class SessionStorage : IDisposable {
                     migrated = true;
                 }
                 connection.Execute("PRAGMA synchronous=FULL");
-                if (version != StorageVersion || !connection.HasExpectedSchema()) {
+                if (version == 0 || !connection.HasExpectedSchema()) {
                     connection.InTransaction(() => {
                         connection.Execute("CREATE TABLE IF NOT EXISTS checkpoint (part TEXT PRIMARY KEY, data BLOB NOT NULL)");
                         connection.CreateDeviceTables();
-                        if (version != StorageVersion) connection.Execute($"PRAGMA user_version={StorageVersion}");
+                        // An unversioned file that holds a session holds it as
+                        // every release before the versions wrote it.
+                        if (version == 0)
+                            version = connection.Read(StoragePart.Core.Name) is null ? StorageVersion : SharedSpacesVersion;
+                        connection.Execute($"PRAGMA user_version={version}");
                     });
                     migrated = true;
                 }
-                Dictionary<string, byte[]> parts;
+                Loaded current;
                 if (validated is { } earlier && !migrated && SnapshotFiles(path) == beforeValidate) {
-                    parts = earlier.Parts;
-                    loaded = earlier.Session;
+                    current = earlier;
                 } else {
-                    parts = ReadAll(connection);
-                    loaded = validated is { } prior && SameParts(prior.Parts, parts) ? prior.Session : StoredSession.Decode(parts);
+                    var parts = ReadAll(connection);
+                    current = validated is { } prior && prior.Version == version && SameParts(prior.Parts, parts)
+                        ? prior : Decode(directory, parts, version, recovery: null);
                 }
-                return new(directory, connection, parts, loaded.Session, loaded.Journal, ReadDevice(connection), ReadCloudTransport(connection),
-                    announce);
+                loaded = current.Session;
+                RemoveStraySpaces(directory, current.Session.Session);
+                var spaces = OpenSpaces(directory, current);
+                try {
+                    return new(directory, connection, current, spaces, ReadDevice(connection), ReadCloudTransport(connection), announce);
+                } catch {
+                    foreach (var store in spaces.Values) store.Dispose();
+                    throw;
+                }
             } catch {
                 connection.Dispose();
                 throw;
@@ -217,9 +268,48 @@ internal sealed partial class SessionStorage : IDisposable {
 
     #region Actions - Opening
 
-    private static void CreateDirectory(string directory) {
+    private static void CreateDirectory(string directory) => CreateOwnerOnlyDirectory(directory);
+
+    /// Creates `directory` for the device's owner alone where the system lets
+    /// it say so.
+    internal static void CreateOwnerOnlyDirectory(string directory) {
         if (OperatingSystem.IsWindows()) System.IO.Directory.CreateDirectory(directory);
         else System.IO.Directory.CreateDirectory(directory, OwnerOnly);
+    }
+
+    /// Removes the directory of every Space under `directory` that `session`
+    /// does not hold: one whose removal was committed but not finished, or one
+    /// a save wrote before a session file's commit that never came.
+    private static void RemoveStraySpaces(string directory, SessionState? session) {
+        var kept = session?.Spaces.Select(space => space.Id).ToHashSet() ?? [];
+        foreach (var spaceId in SpaceStore.Stored(directory).Where(id => !kept.Contains(id))) SpaceStore.Remove(directory, spaceId);
+    }
+
+    /// The file of each Space `loaded` names, open for writing, each holding
+    /// only the revisions the session file names.
+    private static Dictionary<Guid, SpaceStore> OpenSpaces(string directory, Loaded loaded) {
+        var spaces = new Dictionary<Guid, SpaceStore>();
+        try {
+            foreach (var (spaceId, (revisions, _)) in loaded.Spaces) spaces[spaceId] = SpaceStore.Open(directory, spaceId, revisions);
+            return spaces;
+        } catch {
+            foreach (var store in spaces.Values) store.Dispose();
+            throw;
+        }
+    }
+
+    /// The session `parts` hold in a file of `version`, reading each Space's
+    /// file under `directory`, or its recovery copy `recovery` names. Throws
+    /// `Rejected` when they do not decode.
+    private static Loaded Decode(string directory, Dictionary<string, byte[]> parts, int version, Guid? recovery) {
+        if (version == SharedSpacesVersion) return new(parts, version, StoredSession.Decode(parts), new Dictionary<Guid, (SpaceStore.Revisions, SpaceStore.Contents)>());
+        var spaces = new Dictionary<Guid, (SpaceStore.Revisions, SpaceStore.Contents)>();
+        var session = StoredSession.Decode(parts, (spaceId, revisions) => {
+            var contents = SpaceStore.Read(directory, spaceId, revisions, recovery);
+            spaces[spaceId] = (revisions, contents);
+            return contents;
+        });
+        return new(parts, version, session, spaces);
     }
 
     private static string[] WithSidecars(string path) => [path, .. SidecarSuffixes.Select(suffix => path + suffix)];
@@ -235,15 +325,21 @@ internal sealed partial class SessionStorage : IDisposable {
     /// Reads and decodes an existing file through a read-only connection. A
     /// cleanly closed WAL database has no sidecar, and a read-only connection
     /// cannot recreate one, so a file without a WAL is read as immutable.
-    private static (Dictionary<string, byte[]> Parts, StoredSession Session)? Validate(string path) {
+    private static Loaded? Validate(string path) {
+        var read = ReadValidated(path);
+        return read is { } parts ? Decode(System.IO.Path.GetDirectoryName(path)!, parts.Parts, parts.Version, recovery: null) : null;
+    }
+
+    /// The parts and storage version of an existing file, read through a
+    /// read-only connection, or null for one no release versioned.
+    private static (Dictionary<string, byte[]> Parts, int Version)? ReadValidated(string path) {
         bool standalone = !File.Exists(path + SidecarSuffixes[0]);
         string source = standalone ? new Uri(path).AbsoluteUri + "?immutable=1" : path;
         using var validation = SqliteConnection.Open(source, Sqlite.OpenReadOnly | Sqlite.OpenUri);
         int version = validation.ReadUserVersion();
         RequireVersion(version);
-        if (version != StorageVersion) return null;
-        var parts = ReadAll(validation);
-        return (parts, StoredSession.Decode(parts));
+        if (version == 0) return null;
+        return (ReadAll(validation), version);
     }
 
     private static void RequireVersion(int version) {
@@ -501,42 +597,86 @@ internal sealed partial class SessionStorage : IDisposable {
     }
 
     /// Writes every part of `session`, `journal`, and optional `device` records
-    /// whose bytes changed, in one transaction. The caller holds the writer lock.
+    /// whose bytes changed: the records and histories of the Spaces that
+    /// changed into their own files first, then the rest in one transaction of
+    /// the session file, which commits them. A file of shared Spaces takes the
+    /// Space files with the first session it saves. The caller holds the
+    /// writer lock.
     private void WriteParts(SessionState? session, NativeSyncJournal? journal, NativeSessionCheckpoint? encoded = null,
         DeviceRecords? device = null) {
         var puts = new List<(string Part, byte[] Data)>();
         var removals = new List<string>();
+        var spaceWrites = new List<(Guid SpaceId, WrittenSpace Written)>();
+        var removedSpaces = new List<Guid>();
+        bool migrates = false;
         if (session is not null) {
             var checkpoint = encoded ?? new NativeSessionCheckpoint(session);
-            AddIfChanged(puts, StoragePart.Core, checkpoint.Core());
             var previous = writtenSession?.Spaces.ToDictionary(space => space.Id) ?? [];
-            var retained = new HashSet<string>(StringComparer.Ordinal);
+            var references = new List<JsonObject>(session.Spaces.Count);
             foreach (var space in session.Spaces) {
-                var part = StoragePart.History(space.Id);
-                retained.Add(part.Name);
-                // History that is the same list the file already holds needs no encoding.
-                if (writtenHashes.ContainsKey(part.Name) && previous.TryGetValue(space.Id, out var earlier)
-                    && ReferenceEquals(earlier.History, space.History)) continue;
-                AddIfChanged(puts, part, checkpoint.History(space.Id));
+                var written = writtenSpaces.GetValueOrDefault(space.Id);
+                previous.TryGetValue(space.Id, out var earlier);
+                var revisions = written?.Revisions;
+                if (written is null || !ReferenceEquals(earlier, space)) {
+                    var record = checkpoint.SpaceRecord(space.Id);
+                    var recordHash = SHA256.HashData(record);
+                    bool recordChanged = written is null || !written.RecordHash.AsSpan().SequenceEqual(recordHash);
+                    // History that is the same list the file already holds needs no encoding.
+                    byte[]? history = written is not null && earlier is not null && ReferenceEquals(earlier.History, space.History)
+                        ? null : checkpoint.History(space.Id);
+                    var historyHash = history is null ? written!.HistoryHash : SHA256.HashData(history);
+                    bool historyChanged = written is null || !written.HistoryHash.AsSpan().SequenceEqual(historyHash);
+                    if (recordChanged || historyChanged) {
+                        revisions = SpaceStoreFor(space.Id)
+                            .Write(recordChanged ? record : null, historyChanged ? history : null, revisions);
+                        spaceWrites.Add((space.Id, new(revisions.Value, recordHash, historyHash)));
+                    }
+                }
+                references.Add(SpaceStore.Reference(space.Id, revisions!.Value));
             }
-            removals.AddRange(writtenHashes.Keys.Where(name => new StoragePart(name).IsHistory && !retained.Contains(name)));
+            AddIfChanged(puts, StoragePart.Core, checkpoint.StoredCore(references));
+            var kept = session.Spaces.Select(space => space.Id).ToHashSet();
+            removedSpaces.AddRange(writtenSpaces.Keys.Where(spaceId => !kept.Contains(spaceId)));
+            // Histories are parts of their own only in a file of shared Spaces.
+            removals.AddRange(writtenHashes.Keys.Where(name => new StoragePart(name).IsHistory));
+            migrates = storedVersion < StorageVersion;
             WriteVaultDeletionReceipts(session, puts, removals);
         }
         if (journal is not null && !ReferenceEquals(journal, writtenJournal)) AddIfChanged(puts, StoragePart.Journal, journal.Read());
-        if (puts.Count > 0 || removals.Count > 0 || device is not null) {
+        if (puts.Count > 0 || removals.Count > 0 || device is not null || migrates) {
             connection.InTransaction(() => {
                 foreach (var (part, data) in puts) connection.Write(part, data);
                 foreach (var part in removals) connection.Remove(part);
                 if (device is not null) connection.WriteDevice(device, writtenDevice);
+                if (migrates) connection.Execute($"PRAGMA user_version={StorageVersion}");
             });
             foreach (var (part, data) in puts) RecordWritten(part, data);
             foreach (var part in removals) RemoveWritten(part);
+            if (migrates) storedVersion = StorageVersion;
+        }
+        foreach (var (spaceId, written) in spaceWrites) {
+            writtenSpaces[spaceId] = written;
+            openSpaces[spaceId].Keep(written.Revisions);
+        }
+        foreach (var spaceId in removedSpaces) {
+            writtenSpaces.Remove(spaceId);
+            if (openSpaces.Remove(spaceId, out var store)) store.Dispose();
+            SpaceStore.Remove(Directory, spaceId);
         }
         if (session is not null) {
             ForgetCompletedVaultDeletions(session);
             writtenSession = session;
         }
         if (journal is not null) writtenJournal = journal;
+    }
+
+    /// The Space's file, open for writing, made for a Space the file does not
+    /// hold yet.
+    private SpaceStore SpaceStoreFor(Guid spaceId) {
+        if (openSpaces.TryGetValue(spaceId, out var store)) return store;
+        store = SpaceStore.Open(Directory, spaceId, writtenSpaces.GetValueOrDefault(spaceId)?.Revisions);
+        openSpaces[spaceId] = store;
+        return store;
     }
 
     private void AddIfChanged(List<(string Part, byte[] Data)> puts, StoragePart part, byte[] data) {
@@ -568,12 +708,18 @@ internal sealed partial class SessionStorage : IDisposable {
     #region Actions - Recovery
 
     /// Preserves the file as it is now, WAL included, as the standalone
-    /// recovery checkpoint, when it holds both a session and a journal.
+    /// recovery checkpoint, when it holds both a session and a journal, with a
+    /// recovery copy of each Space's file beside it that the checkpoint names.
+    /// The checkpoint replaces the one before it in one move, after its Spaces'
+    /// copies are in place, so the last one in place always finds its copies.
     /// Recovery restores it after a launch that cannot read the file.
     public void SaveRecoveryCheckpoint() {
         lock (writing) {
             RequireOpen();
             if (!writtenHashes.ContainsKey(StoragePart.Core.Name) || !writtenHashes.ContainsKey(StoragePart.Journal.Name)) return;
+            var recovery = Guid.NewGuid();
+            var spaces = storedVersion == StorageVersion ? writtenSpaces.Keys.ToArray() : [];
+            foreach (var spaceId in spaces) SpaceStoreFor(spaceId).SaveRecoveryCopy(Directory, recovery);
             string temporary = Path.Combine(Directory, Guid.NewGuid().ToString("D").ToUpperInvariant() + TemporaryExtension);
             string sourcePath = Path.Combine(Directory, FileName);
             var wal = new FileInfo(sourcePath + SidecarSuffixes[0]);
@@ -583,10 +729,15 @@ internal sealed partial class SessionStorage : IDisposable {
                 // SQLite's page-by-page backup and its extra fsync.
                 if (!wal.Exists || wal.Length == 0) File.Copy(sourcePath, temporary, overwrite: true);
                 else connection.Backup(temporary);
+                if (storedVersion == StorageVersion) {
+                    using var copy = SqliteConnection.Open(temporary, Sqlite.OpenReadWrite);
+                    copy.Write(StoragePart.Recovery.Name, recovery.ToByteArray());
+                }
                 File.Move(temporary, Path.Combine(Directory, RecoveryFileName), overwrite: true);
             } finally {
                 foreach (var file in SidecarSuffixes.Select(suffix => temporary + suffix).Prepend(temporary)) File.Delete(file);
             }
+            foreach (var spaceId in spaces) SpaceStore.RemoveRecoveryCopies(Directory, spaceId, kept: recovery);
         }
     }
 
@@ -611,11 +762,14 @@ internal sealed partial class SessionStorage : IDisposable {
     /// core has it open. The checkpoint is validated read-only first, and the
     /// file is touched only once a copy of it with every part decoded is ready:
     /// that copy's journal gets a new device identity, so it never reissues a
-    /// version it issued after the checkpoint. The file and its sidecars are
-    /// preserved in a `Recovery-` directory beside it, and the restore marker
-    /// names that directory until the copy is in place, so an interrupted
-    /// restore refuses the directory instead of starting a fresh session. The
-    /// cloud-recovery marker stays for the transport. Throws `Rejected`.
+    /// version it issued after the checkpoint. A Space removed since the
+    /// checkpoint took its recovery copy with it, so the copy leaves it out.
+    /// The file and its sidecars are preserved in a `Recovery-` directory
+    /// beside it, and each Space's in one inside the Space's own directory, and
+    /// the restore marker names the file's until every copy is in place, so an
+    /// interrupted restore refuses the directory instead of starting a fresh
+    /// session. The cloud-recovery marker stays for the transport. Throws
+    /// `Rejected`.
     public static void Restore(string directory) {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         string path = Path.Combine(directory, FileName);
@@ -623,16 +777,23 @@ internal sealed partial class SessionStorage : IDisposable {
         string candidate = Path.Combine(directory, Guid.NewGuid().ToString("D").ToUpperInvariant() + TemporaryExtension);
         try {
             if (!File.Exists(checkpoint)) throw new Rejected(new RecoveryCheckpointUnusable(StorageFailure.Unavailable));
-            var journal = RestorableJournal(checkpoint);
+            var restorable = Restorable(directory, checkpoint);
             File.Copy(checkpoint, candidate);
-            using (var copy = SqliteConnection.Open(candidate, Sqlite.OpenReadWrite))
-                copy.Write(StoragePart.Journal.Name, journal.Recovered(Guid.NewGuid()).Read());
+            using (var copy = SqliteConnection.Open(candidate, Sqlite.OpenReadWrite)) {
+                copy.InTransaction(() => {
+                    copy.Write(StoragePart.Journal.Name, restorable.Journal.Recovered(Guid.NewGuid()).Read());
+                    if (restorable.Core is { } core) copy.Write(StoragePart.Core.Name, core);
+                    copy.Remove(StoragePart.Recovery.Name);
+                });
+            }
             string preserved = Path.Combine(directory, PreservedDirectoryPrefix + Guid.NewGuid().ToString("D").ToUpperInvariant());
             CreateDirectory(preserved);
             foreach (var file in WithSidecars(path).Where(File.Exists))
                 File.Copy(file, Path.Combine(preserved, Path.GetFileName(file)));
             File.WriteAllText(path + RestoreMarkerSuffix, preserved);
             RequestCloudRecovery(path);
+            if (restorable.Recovery is { } recovery)
+                foreach (var spaceId in restorable.Spaces) SpaceStore.Restore(directory, spaceId, recovery);
             foreach (var sidecar in WithSidecars(path).Skip(1)) File.Delete(sidecar);
             File.Move(candidate, path, overwrite: true);
             File.Delete(path + RestoreMarkerSuffix);
@@ -647,15 +808,44 @@ internal sealed partial class SessionStorage : IDisposable {
         }
     }
 
-    /// The journal of a checkpoint this build wrote whose every part decodes.
-    private static NativeSyncJournal RestorableJournal(string checkpoint) {
+    /// What restoring `checkpoint` needs: its journal, the identity of its
+    /// Spaces' recovery copies and the Spaces that still have one, and, when
+    /// it names a Space without one, its core part leaving that Space out.
+    /// Only a checkpoint this build could have written whose every part
+    /// decodes, with at least one Space, is restorable.
+    private static (NativeSyncJournal Journal, Guid? Recovery, IReadOnlyList<Guid> Spaces, byte[]? Core) Restorable(string directory,
+        string checkpoint) {
         try {
-            var validated = Validate(checkpoint);
-            if (validated is { Session: { Session: not null, Journal: { } journal } }) return journal;
+            if (ReadValidated(checkpoint) is { } read) {
+                var (parts, version) = read;
+                if (version == SharedSpacesVersion) {
+                    if (Decode(directory, parts, version, recovery: null).Session is { Session: not null, Journal: { } shared })
+                        return (shared, null, [], null);
+                } else if (parts.TryGetValue(StoragePart.Recovery.Name, out var identity) && identity.Length == 16
+                    && parts.TryGetValue(StoragePart.Core.Name, out var core)) {
+                    var recovery = new Guid(identity);
+                    var references = StoredSession.References(core);
+                    var kept = references.Where(reference => SpaceStore.HasRecoveryCopy(directory, reference.SpaceId, recovery))
+                        .Select(reference => reference.SpaceId).ToArray();
+                    byte[]? restoredCore = kept.Length == references.Count ? null : Without(core, kept);
+                    if (restoredCore is not null) parts[StoragePart.Core.Name] = restoredCore;
+                    if (kept.Length > 0 && Decode(directory, parts, version, recovery).Session is { Session: not null, Journal: { } journal })
+                        return (journal, recovery, kept, restoredCore);
+                }
+            }
         } catch (Rejected) {
             // A checkpoint no build could have written is as unusable as a damaged one.
         }
         throw new Rejected(new RecoveryCheckpointUnusable(StorageFailure.Damaged));
+    }
+
+    /// `core` naming only the Spaces `kept` holds.
+    private static byte[] Without(byte[] core, IReadOnlyCollection<Guid> kept) {
+        var document = JsonNode.Parse(core, documentOptions: JsonDepth.Session.Options)!.AsObject();
+        var references = document[StoredSessionCodec.Key.Spaces]!.AsArray();
+        document[StoredSessionCodec.Key.Spaces] = new JsonArray([.. references
+            .Where(reference => kept.Contains(SpaceStore.Referenced(reference).SpaceId)).Select(reference => reference!.DeepClone())]);
+        return System.Text.Encoding.UTF8.GetBytes(document.ToJsonString());
     }
 
     #endregion
@@ -674,6 +864,8 @@ internal sealed partial class SessionStorage : IDisposable {
         lock (writing) {
             closed = true;
             connection.Dispose();
+            foreach (var store in openSpaces.Values) store.Dispose();
+            openSpaces.Clear();
         }
     }
 

@@ -126,6 +126,7 @@ public sealed partial class NativeSessionAuthority {
         edit = edit with { Next = cleared };
         if (intent.ValidatesWholeSession) Validate(edit.Next);
         else Validate(basis, edit.Next);
+        if (edit.Next.ManagedFlaw(basis) is { } managed) throw new Rejected(managed);
         ValidateBorrowedSession(edit.Next);
         return edit;
     }
