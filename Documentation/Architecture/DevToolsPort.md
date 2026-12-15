@@ -201,6 +201,44 @@ refused: an agent runs there, and the vault exists to keep values from it.
 Private windows and ephemeral sessions get no handler, since their storage is
 meant to end with them. This is iOS only: SEVEN on a Mac has Chrome.
 
+## Network bridge
+
+slicc-extension gives SEVEN the whole web in Chrome: its rules add permissive
+CORS headers to what SEVEN's page fetches, and `sliccExtension.fetch` fetches
+from the extension itself. `WKWebView` can't change a response's headers, so
+Crest answers a fetch itself instead. While **Let allowed websites reach any
+site** is on, which it is until the person turns it off, and Crest remembers as
+`devTools.reachesAnySite`, the main frame of a page of an allowed origin gets
+`crestNetwork.fetch(url, init)`, and hears `crestnetwork` when it arrives after
+the page started. This is separate from the port, and works with the port off.
+
+`BrowserNetworkSession` sends each request with an ephemeral `URLSession` that
+keeps no cookies, credentials or cache, so a request carries nothing of the
+person's, whichever Space asked. The answer is a `Response` whose body streams:
+the page reads it in pieces of at most 1 MiB, and the transfer pauses while
+more than 4 MiB wait unread. Like slicc-extension's:
+
+| `redirect` | Result |
+| --- | --- |
+| `follow` (default) | Follows redirects; sets `response.url` and `response.redirected` |
+| `error` | Rejects on any redirect |
+| `manual` | One hop: the real 3xx status and headers |
+
+Headers a page can't send, such as `Cookie`, `Origin`, `Referer` and
+`User-Agent`, go only to the origin the page addressed: a redirect to another
+origin drops them, and `Authorization` too. `Set-Cookie` never reaches the page.
+
+The page reaches `BrowserNetworkBridge` through
+`webkit.messageHandlers.crestNetwork`, which Crest adds only for a document of
+an allowed origin, in a page of the person's own that isn't private and whose
+Space is unlocked, and takes away when another document commits. Every call is
+judged again by the origin WebKit reports for the sending frame, which must be
+the page's own main frame, and is refused once the option is off. A new
+document ends the requests the last one left open.
+
+This covers WebKit's pages, on iPhone, iPad and the Mac. On iOS, App Transport
+Security still keeps plain `http` to other hosts out of reach.
+
 ## Chromium
 
 Pass-through needs a client inside the engine, `PageDevTools` in the overlay. It

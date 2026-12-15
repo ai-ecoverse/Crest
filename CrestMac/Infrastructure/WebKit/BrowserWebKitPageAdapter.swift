@@ -44,6 +44,8 @@ final class BrowserWebKitPageAdapter: BrowserPageEngineAdapter {
     private var mediaSessionMessageProxy: BrowserScriptMessageProxy?
     private var hostedNotificationMessageProxy: BrowserScriptMessageProxy?
     private var cosmeticFilterMessageProxy: BrowserScriptMessageProxy?
+    /// Lets the page fetch from any site, while it shows an allowed origin.
+    private(set) var networkBridge: BrowserNetworkBridge?
     /// Names the document the hosted notification bridge answers; a new one
     /// begins with each navigation.
     var hostedNotificationDocumentIdentifier = UUID().uuidString
@@ -176,6 +178,9 @@ final class BrowserWebKitPageAdapter: BrowserPageEngineAdapter {
                 [weak page] message in
                 page?.receiveCosmeticFilterMessage(message)
             }
+            networkBridge = BrowserNetworkBridge(controller: controller) { [weak page] in
+                page?.mayReachAnySite ?? false
+            }
         }
         let dialogPresenter = page.dialogPresenter
         geolocationCoordinator = BrowserGeolocationCoordinator(
@@ -221,6 +226,8 @@ final class BrowserWebKitPageAdapter: BrowserPageEngineAdapter {
         webKit.retire()
         observations.removeAll()
         page.removeGeolocationRequests()
+        networkBridge?.withdraw()
+        networkBridge = nil
         defer { geolocationCoordinator = nil }
         guard ownsUserContentController else {
             // A popup shares its opener's content controller. Removing handlers

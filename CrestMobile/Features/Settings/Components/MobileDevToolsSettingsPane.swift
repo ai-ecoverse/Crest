@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Turns the DevTools port on or off, and says which websites may use it.
+/// Turns the DevTools port on or off, says which websites may use it, and
+/// whether they may fetch from any site.
 struct MobileDevToolsSettingsPane: View {
     @Environment(MobileBrowserDevTools.self) private var devTools
     @State private var newOrigin = ""
@@ -20,6 +21,15 @@ struct MobileDevToolsSettingsPane: View {
             } footer: {
                 CrestFormFootnote(
                     "Allowed websites can control your open tabs, with your logins, until you turn this off."
+                )
+            }
+            Section {
+                Toggle(
+                    "Let allowed websites reach any site",
+                    isOn: Binding(get: { devTools.reachesAnySite }, set: devTools.setReachesAnySite))
+            } footer: {
+                CrestFormFootnote(
+                    "Allowed websites, and no others, can fetch from sites that don’t allow it (CORS), without your logins."
                 )
             }
             Section("Allowed Websites") {
