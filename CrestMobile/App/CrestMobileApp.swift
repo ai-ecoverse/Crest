@@ -241,6 +241,9 @@ private final class BrowserMobileApplication {
         .environment(\.filterListUpdater, filterLists)
         .task {
             self.browser.family.configureSpaceDataCleanup(self.pageStoreRegistry, from: self.browser)
+            #if SLICCY_INTUNE
+                SliccyIntune.shared.attach(browser: self.browser, dataDeleter: self.pageStoreRegistry)
+            #endif
             self.filterLists.start()
             await self.cloudSync.start()
         }
