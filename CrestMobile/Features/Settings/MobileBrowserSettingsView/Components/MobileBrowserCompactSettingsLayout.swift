@@ -17,6 +17,9 @@ struct MobileBrowserCompactSettingsLayout: View {
                 Section {
                     MobileSettingsBuildHeader()
                 }
+                #if SLICCY_INTUNE
+                    SliccyWorkAccountSection()
+                #endif
                 Section {
                     ForEach(filteredDestinations) { destination in
                         NavigationLink(value: destination) {

@@ -30,6 +30,32 @@ internal sealed record StoredSession(SessionState? Session, NativeSyncJournal? J
         }
     }
 
+    /// Decodes the parts of a session file that keeps each Space in a file of
+    /// its own, with what `spaces` reads of the Space at the revisions the core
+    /// part names. Throws `Rejected` when a part or a Space does not decode.
+    public static StoredSession Decode(IReadOnlyDictionary<string, byte[]> parts,
+        Func<Guid, SpaceStore.Revisions, SpaceStore.Contents> spaces) {
+        try {
+            return new(DecodeSpacedSession(parts, spaces), DecodeJournal(parts), LegacySelection: null);
+        } catch (StorageException error) {
+            throw new Rejected(new StorageUnreadable(error.Reason));
+        } catch (Exception error) when (IsUndecodable(error)) {
+            throw new Rejected(new StorageUnreadable(StorageFailure.Damaged));
+        }
+    }
+
+    /// The Spaces and revisions the core part of a session file that keeps each
+    /// Space in its own file names, in order. Throws `StorageException` when
+    /// the part does not decode.
+    public static IReadOnlyList<(Guid SpaceId, SpaceStore.Revisions Revisions)> References(byte[] core) {
+        try {
+            var document = JsonNode.Parse(core, documentOptions: DocumentOptions)!.AsObject();
+            return [.. (document[StoredSessionCodec.Key.Spaces] as JsonArray ?? throw new FormatException()).Select(SpaceStore.Referenced)];
+        } catch (Exception error) when (IsUndecodable(error)) {
+            throw new StorageException(StorageFailure.Damaged, "The session part does not decode.");
+        }
+    }
+
     /// Whether `error` is how a stored value that does not decode fails, as
     /// opposed to a rejection or a fault in the core.
     internal static bool IsUndecodable(Exception error) => error is BrowserRuleException or JsonException
@@ -71,6 +97,33 @@ internal sealed record StoredSession(SessionState? Session, NativeSyncJournal? J
 
     private static NativeSyncJournal? DecodeJournal(IReadOnlyDictionary<string, byte[]> parts) =>
         parts.TryGetValue(StoragePart.Journal.Name, out var journal) ? DecodeJournal(journal) : null;
+
+    /// The session whose core part names each Space by reference, with each
+    /// Space's record and history read from its own file.
+    private static SessionState? DecodeSpacedSession(IReadOnlyDictionary<string, byte[]> parts,
+        Func<Guid, SpaceStore.Revisions, SpaceStore.Contents> spaces) {
+        if (!parts.TryGetValue(StoragePart.Core.Name, out var core)) return null;
+        var document = JsonNode.Parse(core, documentOptions: DocumentOptions)!.AsObject();
+        var references = document[StoredSessionCodec.Key.Spaces] as JsonArray ?? throw new FormatException();
+        var histories = new Dictionary<Guid, byte[]>();
+        var records = new JsonArray();
+        foreach (var reference in references) {
+            var (spaceId, revisions) = SpaceStore.Referenced(reference);
+            var contents = spaces(spaceId, revisions);
+            var record = JsonNode.Parse(contents.Record, documentOptions: DocumentOptions)!.AsObject();
+            if (StoredSessionCodec.Identity(record[StoredSessionCodec.Key.Id]) != spaceId || !histories.TryAdd(spaceId, contents.History))
+                throw new StorageException(StorageFailure.Damaged, "A Space's file holds another Space.");
+            records.Add((JsonNode)record);
+        }
+        document[StoredSessionCodec.Key.Spaces] = records;
+        var session = StoredSessionCodec.DecodeSession(document);
+        return session with {
+            Spaces = [.. session.Spaces.Select(space => space with {
+                History = JsonNode.Parse(histories[space.Id], documentOptions: DocumentOptions)!.AsArray()
+                    .Select(StoredSessionCodec.DecodeHistoryEntry).ToArray()
+            })]
+        };
+    }
 
     /// The Space and per-Space tabs an older session part stored, kept so the
     /// first window without a record of its own can adopt them once.
