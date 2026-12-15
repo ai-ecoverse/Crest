@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "id": "devtools-validation-reopen",
+      "category": "internal",
+      "message": "Keep a debug validation run's plain DevTools port plain, and its endpoint file current, when iPhone and iPad reopen the port after coming back"
+    }
+  ]
+}

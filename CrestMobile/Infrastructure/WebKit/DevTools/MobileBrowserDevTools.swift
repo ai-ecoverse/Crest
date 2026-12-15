@@ -41,6 +41,8 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
     @ObservationIgnored private var parking: Task<Void, Never>?
     @ObservationIgnored private let parkingLot = MobileDevToolsParkingLot()
     @ObservationIgnored private var activation: (any NSObjectProtocol)?
+    /// Whether the port speaks TLS, as it does unless a validation run asked for plain.
+    @ObservationIgnored private var usesTLS = true
     #if DEBUG
         @ObservationIgnored private var exposesClients = false
     #endif
@@ -85,10 +87,8 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
             }
             Task {
                 await start(usesTLS: mode != "plain")
-                guard let endpoint else { return }
-                try? endpoint.discoveryURL.write(
-                    to: FileManager.default.temporaryDirectory.appendingPathComponent("crest-devtools-endpoint"),
-                    atomically: true, encoding: .utf8)
+                guard endpoint != nil else { return }
+                writeValidationEndpoint()
                 guard let address = environment["CREST_DEVTOOLS_OPEN"], let url = URL(string: address) else { return }
                 for _ in 0..<40 {
                     if let store = stores.liveStores.last(where: { !$0.isPrivateBrowsing }),
@@ -100,6 +100,15 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
                     try? await Task.sleep(for: .milliseconds(250))
                 }
             }
+        }
+
+        /// Where a validation run finds the port: the endpoint, written to
+        /// `tmp/crest-devtools-endpoint` in the app's container.
+        private func writeValidationEndpoint() {
+            guard ProcessInfo.processInfo.environment["CREST_DEVTOOLS_PORT"] != nil, let endpoint else { return }
+            try? endpoint.discoveryURL.write(
+                to: FileManager.default.temporaryDirectory.appendingPathComponent("crest-devtools-endpoint"),
+                atomically: true, encoding: .utf8)
         }
     #endif
 
@@ -127,6 +136,7 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
 
     private func start(usesTLS: Bool = true) async {
         guard server == nil else { return }
+        self.usesTLS = usesTLS
         failure = nil
         do {
             let certificate = usesTLS ? try DevToolsCertificate() : nil
@@ -170,10 +180,15 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
         }
     }
 
+    /// Opens the port again as Crest comes back, the way it was open, since
+    /// the system may have closed its socket while Crest was in the background.
     private func reopen() async {
         guard server != nil else { return }
         stop()
-        await start()
+        await start(usesTLS: usesTLS)
+        #if DEBUG
+            writeValidationEndpoint()
+        #endif
     }
 
     // MARK: - Actions - Reaching any site
