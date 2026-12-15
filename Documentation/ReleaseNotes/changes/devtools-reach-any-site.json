@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "id": "devtools-allowed-websites-reach-any-site",
+      "category": "new",
+      "message": "Websites you allow to use the DevTools port, such as SLICC, can fetch from sites that would otherwise refuse them, without your cookies or logins. Turn it off with Let allowed websites reach any site in Settings › Agents.",
+      "platforms": ["mac", "ios"]
+    }
+  ]
+}

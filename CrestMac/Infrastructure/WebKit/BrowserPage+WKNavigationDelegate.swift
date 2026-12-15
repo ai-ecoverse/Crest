@@ -37,6 +37,7 @@ extension BrowserPage: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation?) {
         WebKitDevToolsDocument.documentCommitted(in: webView)
+        webKitAdapter?.networkBridge?.documentCommitted(in: webView)
         if let script = DevToolsPin.shared.clientScript(for: webView.url) {
             webView.evaluateJavaScript(script, completionHandler: nil)
         }
@@ -188,6 +189,7 @@ extension BrowserPage: WKNavigationDelegate {
     ) {
         if navigationResponse.isForMainFrame {
             webKitAdapter?.webKitPage.engine.noteRestoredResponse(navigationResponse.response)
+            webKitAdapter?.networkBridge?.prepare(for: navigationResponse.response.url)
         }
         decideResponsePolicy(for: navigationResponse, in: webView, decisionHandler: decisionHandler)
     }

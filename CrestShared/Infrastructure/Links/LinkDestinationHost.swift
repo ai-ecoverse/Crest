@@ -14,6 +14,14 @@ struct BrowserLinkDestinationHost {
 
     // MARK: - Actions - Link Destinations
 
+    /// Whether the Space `spaceID` names is one of this window's, not being
+    /// deleted and unlocked, so a page in it may act for the person.
+    func showsUnlockedSpace(_ spaceID: UUID) -> Bool {
+        guard let browser, let spaceAccess, !browser.isDeleting(spaceID), let space = browser.spaceModel(spaceID)
+        else { return false }
+        return !spaceAccess.isLocked(space)
+    }
+
     func canOpenLink(from source: BrowserTabRuntimeAssignment) -> Bool {
         guard let browser, let spaceAccess,
             let space = browser.selectedUnlockedSpace(

@@ -32,6 +32,8 @@ final class MobileBrowserPage: NSObject, BrowserMediaSessionCommandEndpoint {
     weak var host: MobileBrowserPageStore?
     /// The vault store this page offers, while it shows an allowed origin.
     @ObservationIgnored private var vaultStoreBridge: BrowserVaultStoreBridge?
+    /// Lets the page fetch from any site, while it shows an allowed origin.
+    @ObservationIgnored private var networkBridge: BrowserNetworkBridge?
 
     /// True when web content opened this page through `window.open()`. WebKit
     /// drives such a page's history, so it neither restores nor archives any.
@@ -405,6 +407,11 @@ final class MobileBrowserPage: NSObject, BrowserMediaSessionCommandEndpoint {
                 self?.receiveCosmeticFilterMessage(message)
             }
         }
+        if ownsUserContentController {
+            networkBridge = BrowserNetworkBridge(controller: webView.configuration.userContentController) {
+                [weak self] in self?.mayReachAnySite ?? false
+            }
+        }
         pullToRefreshControl.addTarget(
             self,
             action: #selector(refreshFromPull),
@@ -440,6 +447,32 @@ final class MobileBrowserPage: NSObject, BrowserMediaSessionCommandEndpoint {
             controller.removeScriptMessageHandler(forName: BrowserVaultStoreBridge.name, contentWorld: .page)
             vaultStoreBridge = nil
         }
+    }
+
+    // MARK: - Actions - Network bridge
+
+    /// Whether the page may fetch from any site for an allowed origin: never
+    /// in a private window or ephemeral session, nor in a locked Space.
+    private var mayReachAnySite: Bool {
+        host?.keepsWebsiteData == true && linkDestinationHost.showsUnlockedSpace(spaceID)
+    }
+
+    /// Offers the network bridge before a main-frame document from `url`
+    /// starts.
+    func prepareNetworkBridge(for url: URL?) {
+        networkBridge?.prepare(for: url)
+    }
+
+    /// Offers the network bridge to the document that just committed, or
+    /// takes it away.
+    func updateNetworkBridge() {
+        networkBridge?.documentCommitted(in: webView)
+    }
+
+    /// Applies a change to who may use the network bridge to the document
+    /// on screen.
+    func refreshNetworkBridge() {
+        networkBridge?.refresh(in: webView)
     }
 
     // MARK: - Actions - Navigation
@@ -611,6 +644,8 @@ final class MobileBrowserPage: NSObject, BrowserMediaSessionCommandEndpoint {
         }
         observations.removeAll()
         removeGeolocationRequests()
+        networkBridge?.withdraw()
+        networkBridge = nil
         guard ownsUserContentController else {
             // A popup shares its opener's content controller. Removing handlers
             // here would silence them for the opener too.

@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Turns the DevTools port on or off, says how to reach it, and which websites may.
+/// Turns the DevTools port on or off, says how to reach it, which websites
+/// may, and whether they may fetch from any site.
 struct BrowserDevToolsPortSection: View {
     @Environment(BrowserMacDevTools.self) private var devTools
     @State private var newOrigin = ""
@@ -25,6 +26,15 @@ struct BrowserDevToolsPortSection: View {
         } footer: {
             CrestFormFootnote(
                 "Anything with this address, and allowed websites, can control your tabs, with your logins, until you turn this off."
+            )
+        }
+        Section {
+            Toggle(
+                "Let allowed websites reach any site",
+                isOn: Binding(get: { devTools.reachesAnySite }, set: devTools.setReachesAnySite))
+        } footer: {
+            CrestFormFootnote(
+                "Allowed websites, and no others, can fetch from sites that don’t allow it (CORS), without your logins."
             )
         }
         Section("Allowed Websites") {

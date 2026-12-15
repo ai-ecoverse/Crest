@@ -31,6 +31,9 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
     private(set) var allowedOrigins: [String] {
         didSet { UserDefaults.standard.set(allowedOrigins, forKey: Self.allowedOriginsKey) }
     }
+    /// Whether allowed websites may fetch from any site through Crest, past
+    /// the CORS rules of sites that don't expect them.
+    private(set) var reachesAnySite = BrowserNetworkAccess.current.isOn
 
     @ObservationIgnored private let stores: MobileBrowserPageStoreRegistry
     @ObservationIgnored private let spaceAccess: BrowserSpaceAccessController
@@ -173,6 +176,22 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
         await start()
     }
 
+    // MARK: - Actions - Reaching any site
+
+    /// Lets allowed websites fetch from any site, or stops them, and
+    /// remembers the choice for later launches.
+    func setReachesAnySite(_ isOn: Bool) {
+        BrowserNetworkAccess.remember(isOn)
+        reachesAnySite = isOn
+        refreshNetworkBridges()
+    }
+
+    /// Gives open pages the network bridge, or takes it away, after who may
+    /// use it changed.
+    private func refreshNetworkBridges() {
+        for page in stores.liveStores.flatMap(\.residentPages) { page.refreshNetworkBridge() }
+    }
+
     // MARK: - Actions - Origins
 
     func allow(_ text: String) {
@@ -180,11 +199,13 @@ final class MobileBrowserDevTools: DevToolsBrowsing {
             !allowedOrigins.contains(origin)
         else { return }
         allowedOrigins.append(origin)
+        refreshNetworkBridges()
         Task { await reopen() }
     }
 
     func disallow(_ origin: String) {
         allowedOrigins.removeAll { $0 == origin }
+        refreshNetworkBridges()
         Task { await reopen() }
     }
 
