@@ -10,6 +10,8 @@
 # ~/.appstoreconnect/private_keys/AuthKey_<id>.p8. BUILD_NUMBER sets CFBundleVersion (default:
 # the UTC time, so each upload is newer than the last). SLICCY_WEB_BROWSER=1
 # keeps the Default Web Browser entitlement, once Apple has granted it.
+# CONFIGURATION=Debug builds a device build whose pages Web Inspector can
+# attach to (default: Release). The build products are deleted afterwards.
 set -euo pipefail
 
 repository_root="${0:A:h:h:h}"
@@ -20,24 +22,26 @@ command=${1:-}
 python3 Fork/Sliccy/brand.py ${SLICCY_WEB_BROWSER:+--web-browser}
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/sliccy-build.XXXXXX")"
-print "Build products in $work"
+trap 'rm -rf "$work"' EXIT
+configuration="${CONFIGURATION:-Release}"
 build_number="${BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}"
 # The xcodebuild on PATH may be a wrapper that adds its own derived data path.
 xcodebuild=/usr/bin/xcodebuild
-common=(-project Crest.xcodeproj -scheme CrestMobile -configuration Release
+common=(-project Crest.xcodeproj -scheme CrestMobile
   -xcconfig Fork/Sliccy/Sliccy.xcconfig
   CURRENT_PROJECT_VERSION="$build_number")
 
 case "$command" in
   device)
     udid=${2:?usage: $0 device <udid>}
-    "$xcodebuild" "${common[@]}" -destination "id=$udid" -derivedDataPath "$work/dd" SLICCY_SIGNING=development build
-    xcrun devicectl device install app --device "$udid" "$work/dd/Build/Products/Release-iphoneos/Crest.app"
+    "$xcodebuild" "${common[@]}" -configuration "$configuration" -destination "id=$udid" -derivedDataPath "$work/dd" \
+      SLICCY_SIGNING=development build
+    xcrun devicectl device install app --device "$udid" "$work/dd/Build/Products/$configuration-iphoneos/Crest.app"
     ;;
   testflight)
     : "${ASC_KEY_ID:?set ASC_KEY_ID and ASC_ISSUER_ID to the App Store Connect API key that uploads}"
     : "${ASC_ISSUER_ID:?set ASC_ISSUER_ID}"
-    "$xcodebuild" "${common[@]}" -destination 'generic/platform=iOS' -derivedDataPath "$work/dd" SLICCY_SIGNING=appstore \
+    "$xcodebuild" "${common[@]}" -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$work/dd" SLICCY_SIGNING=appstore \
       -archivePath "$work/Sliccy.xcarchive" archive
     "$xcodebuild" -exportArchive -archivePath "$work/Sliccy.xcarchive" \
       -exportOptionsPlist Fork/Sliccy/ExportOptions.plist -exportPath "$work/export"
