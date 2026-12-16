@@ -79,6 +79,27 @@ final class BrowserWebCompatibilityTests: XCTestCase {
         await removeDataStore(profileB)
     }
 
+    /// A page of an origin allowed to reach the DevTools port opens windows
+    /// without a grant; any other site still needs one.
+    func testADevToolsAllowedOriginOpensWindowsWithoutAGrant() async throws {
+        let allowed = try XCTUnwrap(URL(string: "https://agent-popups.crest.test/"))
+        let other = try XCTUnwrap(URL(string: "https://other-popups.crest.test/"))
+        let key = "devTools.allowedOrigins"
+        let saved = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(["https://agent-popups.crest.test"], forKey: key)
+        defer { UserDefaults.standard.set(saved, forKey: key) }
+        let space = makeSpace(profile: UUID(), tabs: [TabState.Seed(title: "Agent", url: nil, placement: .current)])
+        let pool = BrowserPagePool(browser: BrowserStore.hostingPages(SessionState.Seed(spaces: [space])))
+
+        pool.select()
+        let page = try XCTUnwrap(pool.activePage)
+        page.synchronizePopupPermission(for: allowed)
+        XCTAssertTrue(page.webView.configuration.preferences.javaScriptCanOpenWindowsAutomatically)
+
+        page.synchronizePopupPermission(for: other)
+        XCTAssertFalse(page.webView.configuration.preferences.javaScriptCanOpenWindowsAutomatically)
+    }
+
     func testUnapprovedAutomaticWindowOpenIsBlockedAndCoalesced() async throws {
         let origin = try XCTUnwrap(URL(string: "https://blocked-popups.crest.test/"))
         let openerTab = TabState.Seed(title: "Opener", url: nil, placement: .current)
