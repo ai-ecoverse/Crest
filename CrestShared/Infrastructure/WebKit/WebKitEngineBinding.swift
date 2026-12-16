@@ -299,6 +299,7 @@ final class WebKitEngineBinding: EngineBinding {
             webView: ready?.webView ?? BrowserPlatformWebKit.makeWebView(configuration: configuration),
             contentRuleLists: contentRuleLists,
             blocksSite: { [weak self] url in
+                if DevToolsAllowedPages.current.exemptsFromBlocking(url) { return false }
                 guard let spaceID, let core = self?.core else { return true }
                 let origin = url.flatMap(SiteOrigin.init(url:))
                 return (try? core.query(ContentBlockingApplies(spaceID: spaceID, origin: origin))) ?? true
