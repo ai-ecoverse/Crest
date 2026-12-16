@@ -179,6 +179,29 @@ final class BrowserContentBlockingTests: XCTestCase {
         try IsolatedRuleListStore()
     }
 
+    /// A page goes to a site with blocking turned off without its rules, and
+    /// gets them back on the next site, before its Space has applied a policy
+    /// as much as after.
+    func testASiteWithoutBlockingLoadsWithoutTheRulesThePageWasBuiltWith() async throws {
+        let ruleList = try await BrowserContentRuleListCompiler.compile(
+            identifier: "com.pauldavis.crest.tests.site-rules.\(UUID().uuidString)",
+            source: blockingRuleSource(matching: "fingerprint\\.js$")
+        )
+        let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        webView.configuration.userContentController.add(ruleList)
+        let session = BrowserPageContentRuleSession(ruleLists: [ruleList], additionalRuleList: nil) { url in
+            url?.host != "www.sliccy.ai"
+        }
+
+        session.navigating(to: try XCTUnwrap(URL(string: "https://www.sliccy.ai/os/")), in: webView)
+        XCTAssertFalse(session.isActive)
+        XCTAssertTrue(session.ruleLists.isEmpty)
+
+        session.navigating(to: try XCTUnwrap(URL(string: "https://example.com/")), in: webView)
+        XCTAssertTrue(session.isActive)
+        XCTAssertTrue(session.ruleLists.elementsEqual([ruleList], by: ===))
+    }
+
     private func blockingRuleSource(matching urlFilter: String) -> String {
         let rules: [[String: Any]] = [
             [
