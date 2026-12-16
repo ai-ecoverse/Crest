@@ -109,7 +109,7 @@ enum BrowserSidebarMetrics {
     /// Half the height of one sidebar row at `tabScale`: the radius of a
     /// capsule row, and the roundest any sidebar corner gets.
     static func capsuleRadius(tabScale: Double) -> CGFloat {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             let touch = true
         #else
             let touch = false

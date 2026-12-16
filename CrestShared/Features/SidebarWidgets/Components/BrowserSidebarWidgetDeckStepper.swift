@@ -44,7 +44,7 @@ struct BrowserSidebarWidgetDeckStepper: View {
     }
 
     @ViewBuilder private var fullPageIndicator: some View {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             BrowserSidebarWidgetVerticalPageControl(
                 numberOfPages: instances.count,
                 currentPage: selectedIndex,

@@ -32,7 +32,7 @@ struct SiteControlsActionDragSource: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             // UIKit's hold, which gives way to a scroll or the sheet's own
             // drag that moves first, and once it holds keeps the finger.
             content.modifier(

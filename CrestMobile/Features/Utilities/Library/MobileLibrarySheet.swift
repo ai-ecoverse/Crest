@@ -94,7 +94,9 @@ struct MobileLibrarySheet: View {
         // The search ends with the switch between rows and tiles, as a
         // Space's search does on the Mac, and the two keep together at the
         // bar's end where the search shrinks to a button.
-        ToolbarSpacer(.flexible, placement: .bottomBar)
+        #if !os(visionOS)
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+        #endif
         DefaultToolbarItem(kind: .search, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             if space != nil {

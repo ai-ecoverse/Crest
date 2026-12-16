@@ -66,7 +66,9 @@ struct BrowserStartPage: View {
                         .frame(minHeight: viewport.size.height, alignment: .top)
                         .background { editingDismissal }
                 }
-                .scrollDismissesKeyboard(.interactively)
+                #if !os(visionOS)
+                    .scrollDismissesKeyboard(.interactively)
+                #endif
             }
         } else {
             ZStack {

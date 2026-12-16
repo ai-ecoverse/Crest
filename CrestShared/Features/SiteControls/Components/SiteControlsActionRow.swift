@@ -63,7 +63,7 @@ struct SiteControlsActionRow: View {
     /// Whether a tile lifts when dragged. A finger's hold opens a tile's
     /// menu on the root, so there a tile moves only in the editor.
     private var dragsTiles: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             isEditing
         #else
             true
@@ -73,7 +73,7 @@ struct SiteControlsActionRow: View {
     /// Whether a tile offers its menu. In the editor a finger's hold lifts
     /// the tile instead, and the editor offers all the menu does.
     private var offersTileMenu: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             !isEditing
         #else
             true

@@ -315,7 +315,7 @@ struct SiteControlsValueRows: View {
     /// The Downloads row's identifier, the one iPhone and iPad gave the
     /// menu's Downloads item before Site Controls.
     private var downloadsIdentifier: String {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             BrowserMobileAccessibilityID.pageActionsDownloads
         #else
             "site-control-downloads"

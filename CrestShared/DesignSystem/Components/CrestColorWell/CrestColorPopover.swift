@@ -98,7 +98,7 @@ struct CrestColorPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CrestSpacing.medium) {
-            #if os(iOS)
+            #if os(iOS) || os(visionOS)
                 exactColor
                 if !editsCode {
                     colorControls

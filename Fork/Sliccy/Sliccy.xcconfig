@@ -1,6 +1,6 @@
-// Sliccy Browser: ai-ecoverse's iPhone and iPad build of this fork, under its
-// own name, icon, bundle identifier, signing team and iCloud container, as
-// TRADEMARKS.md asks of a modified build. Fork/Sliccy/build-ios.sh passes this
+// Sliccy Browser: ai-ecoverse's iPhone, iPad and Apple Vision Pro build of
+// this fork, under its own name, icon, bundle identifier, signing team and
+// iCloud container, as TRADEMARKS.md asks of a modified build. Fork/Sliccy/build-ios.sh passes this
 // file to xcodebuild with -xcconfig, after brand.py has written the Info.plist
 // and entitlements files it names into Fork/Sliccy/.generated.
 

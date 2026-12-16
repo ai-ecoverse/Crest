@@ -19,7 +19,7 @@ struct BrowserCustomFilterListsSettingsSection: View {
                     .labelsHidden()
                     .textContentType(.URL)
                     .autocorrectionDisabled()
-                    #if os(iOS)
+                    #if os(iOS) || os(visionOS)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                     #endif
