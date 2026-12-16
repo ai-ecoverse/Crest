@@ -1,35 +1,84 @@
 #!/usr/bin/env python3
-"""Write Sliccy Browser's Info.plist and entitlements files from Crest's own.
+"""Brand a build of this fork as Sliccy Browser.
 
-Crest's iOS app and share extension keep their files; this copies them into
-Fork/Sliccy/.generated with the fork's name, iCloud container and capabilities,
-so each build follows upstream's current keys. Sliccy.xcconfig names the
-copies. Pass --web-browser once Apple has granted the team the Default Web
-Browser entitlement for ai.sliccy.browser.
+Run without a command before each build (build-ios.sh does): it checks that
+the upstream files Fork/Sliccy/Sources stands in for are the ones its copies
+were made from, then copies the iOS app's and share extension's Info.plist
+and entitlements into Fork/Sliccy/.generated with the fork's name, iCloud
+container and capabilities, so each build follows upstream's current keys.
+Sliccy.xcconfig names the copies. Pass --web-browser once Apple has granted
+the team the Default Web Browser entitlement for ai.sliccy.browser.
+
+`brand.py strings <resources folder>` is the build phase that renames the
+app in a built bundle's string tables. Sliccy.xcconfig turns it on; every
+other build skips it.
 """
 
 import argparse
+import hashlib
+import json
 import plistlib
+import re
+import subprocess
+import sys
 from pathlib import Path
 
 NAME = "Sliccy Browser"
 CONTAINER = "iCloud.ai.sliccy.browser"
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(__file__).resolve().parent / ".generated"
+HERE = Path(__file__).resolve().parent
+OUT = HERE / ".generated"
+CATALOG = ROOT / "CrestShared/Resources/Localizable.xcstrings"
 
 # Usage descriptions and other strings people read, which name the app.
 READABLE_KEYS = ("CFBundleDisplayName", "CFBundleName")
 
+# Crest the app, as a word, and "Crest Browser", its full name.
+PRODUCT = re.compile(r"\bCrest(?: Browser)?\b")
+
+# Strings where Crest is a Space's emblem, the heraldic crest Crest Studio
+# draws, rather than the app. They keep the word. The word alone is also the
+# name of the Crest template, palette and emblem, which keep Crest's look.
+EMBLEM_KEYS = frozenset({
+    "Choose Crest under Emblem to color the crest",
+    "Crest",
+    "Crest preview",
+    "Crest Studio",
+    "Crest Studio step",
+    "Edit Crest…",
+})
+
+# The upstream files Fork/Sliccy/Sources stands in for, which Sliccy.xcconfig
+# leaves out of the build, with the SHA-256 of the upstream file each copy
+# was made from. When upstream changes one, bring the change into the copy,
+# then record the new hash here.
+REPLACED = {
+    "CrestShared/DesignSystem/Tokens/CrestColor/CrestBrandPalette.swift":
+        "7ad58903ad0cfc1b2cca5db67e780a19d33f0456bf2166b377ff84ace1b38320",
+    "CrestShared/DesignSystem/Tokens/CrestBrandTheme.swift":
+        "ae63897d74ec17c62532e95f33fda4e321e573b4278f9b40ee1e3869eeeb9e16",
+    "CrestShared/DesignSystem/Tokens/CrestDisplayFace/CrestDisplayFace.swift":
+        "397697fd490f293845e2a854ccb400d4e1d844776e2e9333ab6ca37b8e795c8a",
+    "CrestShared/Features/Tabs/TabFaviconView/Components/CrestStartPageMark/CrestStartPageMark.swift":
+        "910e156983e4e7517d41597cb600faf77c54573e92ce8b8316664a965d89f303",
+    "CrestMobile/Features/Settings/Components/BrowserPlatformAppIcon.swift":
+        "7f0f87e9baecc1559219fbf23c94eea89177d7cd2101408d63dca2e3dcec3094",
+    "CrestMobile/Features/Settings/BrowserPlatformAppIconSettingsSection.swift":
+        "d4862cf7ad784fea45497cc71ef49c32ebff0d4bb096febd8c0587cb977b6cd4",
+}
+
 
 def renamed(value):
     if isinstance(value, str):
-        return value.replace("Crest", NAME)
+        return PRODUCT.sub(NAME, value)
     if isinstance(value, list):
         return [renamed(item) for item in value]
     if isinstance(value, dict):
         return {key: renamed(item) if key != "CFBundleURLSchemes" else item for key, item in value.items()}
     return value
 
+
+# MARK: - Info.plist and entitlements
 
 def app_info():
     info = plistlib.loads((ROOT / "CrestMobile/Configuration/CrestMobile-Info.plist").read_bytes())
@@ -57,21 +106,83 @@ def app_entitlements(web_browser):
     return entitlements
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--web-browser", action="store_true",
-                        help="keep the Default Web Browser entitlement, once Apple has granted it")
-    arguments = parser.parse_args()
+def check_replaced():
+    """Fails when upstream has changed a file Fork/Sliccy/Sources replaces."""
+    changed = [path for path, digest in REPLACED.items()
+               if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != digest]
+    if changed:
+        sys.exit("Upstream changed files Fork/Sliccy/Sources stands in for. Bring each change into its "
+                 "Sliccy copy, then update its hash in Fork/Sliccy/brand.py:\n  " + "\n  ".join(changed))
+
+
+def write_configuration(web_browser):
+    check_replaced()
     OUT.mkdir(exist_ok=True)
     files = {
         "Crest-Info.plist": app_info(),
-        "Crest.entitlements": app_entitlements(arguments.web_browser),
+        "Crest.entitlements": app_entitlements(web_browser),
         "CrestShareExtension-Info.plist": extension_info(),
         "CrestShareExtension.entitlements": {},
     }
     for name, contents in files.items():
         (OUT / name).write_bytes(plistlib.dumps(contents))
     print(f"Wrote {', '.join(files)} to {OUT.relative_to(ROOT)}")
+
+
+# MARK: - String tables
+
+def product_keys():
+    """The catalog's strings that name the app."""
+    strings = json.loads(CATALOG.read_text())["strings"]
+    return [key for key in strings if key not in EMBLEM_KEYS and PRODUCT.search(key)]
+
+
+def read_table(path):
+    # Xcode writes binary property lists; plutil also reads the text format.
+    converted = subprocess.run(["plutil", "-convert", "xml1", "-o", "-", str(path)],
+                               check=True, capture_output=True).stdout
+    return plistlib.loads(converted)
+
+
+def brand_strings(resources):
+    """Renames the app in every table of a built bundle's resources.
+
+    The source language's table holds only the strings whose English differs
+    from their key; the rest show their key. So each table gains every
+    string that names the app, its translation or its key renamed. Plural
+    and other variable strings live in the .stringsdict beside it.
+    """
+    keys = product_keys()
+    tables = sorted(Path(resources).glob("*.lproj/Localizable.strings"))
+    if not tables:
+        sys.exit(f"No Localizable.strings under {resources}")
+    for table in tables:
+        variable = table.with_suffix(".stringsdict")
+        rules = read_table(variable) if variable.exists() else {}
+        for key in [key for key in rules if key not in EMBLEM_KEYS]:
+            rules[key] = renamed(rules[key])
+        strings = read_table(table)
+        for key in keys:
+            if key not in rules:
+                strings[key] = renamed(strings.get(key, key))
+        table.write_bytes(plistlib.dumps(strings, fmt=plistlib.FMT_BINARY))
+        if rules:
+            variable.write_bytes(plistlib.dumps(rules, fmt=plistlib.FMT_BINARY))
+    print(f"Named the app {NAME} in {len(keys)} strings of {len(tables)} tables")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--web-browser", action="store_true",
+                        help="keep the Default Web Browser entitlement, once Apple has granted it")
+    commands = parser.add_subparsers(dest="command")
+    strings = commands.add_parser("strings", help="rename the app in a built bundle's string tables")
+    strings.add_argument("resources", help="the bundle's resources folder")
+    arguments = parser.parse_args()
+    if arguments.command == "strings":
+        brand_strings(arguments.resources)
+    else:
+        write_configuration(arguments.web_browser)
 
 
 if __name__ == "__main__":

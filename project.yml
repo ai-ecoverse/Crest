@@ -421,8 +421,19 @@ targets:
     sources:
       - path: CrestShared
       - path: CrestMobile
-      # The fork's Sliccy Browser icon, which only Fork/Sliccy/Sliccy.xcconfig selects.
-      - path: Fork/Sliccy/SliccyIcon.xcassets
+      # The fork's Sliccy Browser brand: its icon, colors, mark and face,
+      # which only Fork/Sliccy/Sliccy.xcconfig selects. Its sources compile
+      # to nothing in every other build.
+      - path: Fork/Sliccy/Sliccy.xcassets
+      - path: Fork/Sliccy/Sources
+      - path: Fork/Sliccy/Resources
+    postBuildScripts:
+      - &sliccyStrings
+        name: Name the app Sliccy Browser
+        script: |
+          [ "${SLICCY_BRAND:-NO}" = YES ] || exit 0
+          python3 "$SRCROOT/Fork/Sliccy/brand.py" strings "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+        basedOnDependencyAnalysis: false
     dependencies:
       - target: CrestShareExtension
       - sdk: AuthenticationServices.framework
@@ -455,6 +466,8 @@ targets:
       - path: CrestShareExtension
       - path: CrestMobile/Infrastructure/BrowserLinkSharing
       - path: CrestShared/Resources/Localizable.xcstrings
+    postBuildScripts:
+      - *sliccyStrings
     settings:
       base:
         GENERATE_INFOPLIST_FILE: NO
