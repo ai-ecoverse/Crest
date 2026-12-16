@@ -370,7 +370,10 @@ targets:
       - path: CrestShared
       - path: CrestMobile
     dependencies:
+      # Weak, so the iPad app launches on visionOS, which lacks the web
+      # browser passkey manager; BrowserPasskeyAuthorizationSystem checks.
       - sdk: AuthenticationServices.framework
+        weak: true
       - sdk: CloudKit.framework
       - sdk: CoreLocation.framework
       - sdk: LocalAuthentication.framework
@@ -425,7 +428,10 @@ targets:
       - path: Fork/Sliccy/SliccyIcon.xcassets
     dependencies:
       - target: CrestShareExtension
+      # Weak, so the iPad app launches on visionOS, which lacks the web
+      # browser passkey manager; BrowserPasskeyAuthorizationSystem checks.
       - sdk: AuthenticationServices.framework
+        weak: true
       - sdk: CloudKit.framework
       - sdk: CoreLocation.framework
       - sdk: LocalAuthentication.framework
