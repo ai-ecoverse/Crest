@@ -28,3 +28,12 @@ CODE_SIGN_ENTITLEMENTS = $(SLICCY_GENERATED)/$(PRODUCT_NAME).entitlements
 ASSETCATALOG_COMPILER_APPICON_NAME = SliccyIcon
 // Crest's alternate icons are Crest marks, so the build offers none.
 ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES =
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = SliccyAccent
+
+// The brand: Fork/Sliccy/Sources compiles under SLICCY and stands in for
+// the upstream files left out here, which brand.py checks are the ones its
+// copies were made from. Space Grotesk replaces Allo.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) SLICCY
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) CrestBrandPalette.swift CrestBrandTheme.swift CrestDisplayFace.swift CrestStartPageMark.swift BrowserPlatformAppIcon.swift BrowserPlatformAppIconSettingsSection.swift AlloVariable.ttf AlloVariable-OFL.txt
+// The build phase that names the app Sliccy Browser in its string tables.
+SLICCY_BRAND = YES
