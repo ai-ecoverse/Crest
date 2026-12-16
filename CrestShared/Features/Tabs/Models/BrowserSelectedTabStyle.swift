@@ -36,7 +36,13 @@ struct BrowserSelectedTabStyle: Hashable, Sendable, Identifiable {
     private init(name: String, title: LocalizedStringResource, liesOnPaper: Bool) {
         self.name = name
         self.title = title
-        self.liesOnPaper = liesOnPaper
+        // visionOS draws text in its own light over glass, never ink on
+        // paper, so there every selection lies on the material.
+        #if os(visionOS)
+            self.liesOnPaper = false
+        #else
+            self.liesOnPaper = liesOnPaper
+        #endif
     }
 
     // MARK: - Actions - Lookup

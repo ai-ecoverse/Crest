@@ -1268,9 +1268,11 @@ final class MobileBrowserPage: NSObject, BrowserMediaSessionCommandEndpoint {
             commit: { [weak self] request in
                 guard let self else { return }
                 dismissLinkMenu()
-                let feedback = UIImpactFeedbackGenerator(style: .soft)
-                feedback.prepare()
-                feedback.impactOccurred(intensity: 0.82)
+                #if !os(visionOS)
+                    let feedback = UIImpactFeedbackGenerator(style: .soft)
+                    feedback.prepare()
+                    feedback.impactOccurred(intensity: 0.82)
+                #endif
                 // Only a link with its place in the page grew a Peek to
                 // commit; one in a frame opens its Peek outright.
                 if request.sourcePresentation != nil, stagePeek != nil, let commitPeek {

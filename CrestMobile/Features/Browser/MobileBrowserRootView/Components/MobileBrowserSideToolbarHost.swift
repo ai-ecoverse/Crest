@@ -27,7 +27,7 @@ struct MobileBrowserSideToolbarHost: ViewModifier {
             // take the items meant for it.
             content
         } else {
-            #if canImport(SwiftUICore, _version: 8.0.85)
+            #if canImport(SwiftUICore, _version: 8.0.85) && !os(visionOS)
                 if #available(iOS 27.1, *) {
                     MobileBrowserSideToolbarStack(
                         colorScheme: barColorScheme ?? contentColorScheme,
@@ -49,7 +49,7 @@ struct MobileBrowserSideToolbarHost: ViewModifier {
     }
 }
 
-#if canImport(SwiftUICore, _version: 8.0.85)
+#if canImport(SwiftUICore, _version: 8.0.85) && !os(visionOS)
     /// The navigation stack whose bars carry the side toolbar, once the system
     /// has asked for one or the display keeps a top band for a top bar. A
     /// device that does neither keeps its content exactly as it was; one that

@@ -445,7 +445,12 @@ struct MobileBrowserRootContent: View, BrowserChromeAnimating {
             keyboardEndFrame =
                 notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey]
                 as? CGRect ?? .null
-            keyboardScreenBounds = (notification.object as? UIScreen)?.bounds ?? .null
+            // visionOS has no screen: its keyboard floats apart from the window.
+            #if os(visionOS)
+                keyboardScreenBounds = .null
+            #else
+                keyboardScreenBounds = (notification.object as? UIScreen)?.bounds ?? .null
+            #endif
         }
         .onReceive(
             NotificationCenter.default.publisher(

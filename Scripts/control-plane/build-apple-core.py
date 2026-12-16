@@ -19,13 +19,17 @@ def main():
     platform = os.environ["PLATFORM_NAME"]
     architectures = tuple(os.environ.get("ARCHS", "arm64").split())
     # The Mac builds each architecture its build asks for; iOS builds arm64.
-    runtimes = {"iphoneos": "ios-arm64", "iphonesimulator": "iossimulator-arm64"}
+    # .NET has no visionOS runtime, so visionOS links the iOS core against
+    # the iOS SDK, and package-apple-core.py marks the library for visionOS.
+    runtimes = {"iphoneos": "ios-arm64", "iphonesimulator": "iossimulator-arm64",
+                "xros": "ios-arm64", "xrsimulator": "iossimulator-arm64"}
+    linked_sdks = {"xros": "iphoneos", "xrsimulator": "iphonesimulator"}
     if platform == "macosx":
         if not architectures or not set(architectures) <= set(mac_core.RUNTIMES):
             raise RuntimeError(f"The Crest core builds the Mac for {', '.join(mac_core.RUNTIMES)}, "
                                f"not {' '.join(architectures)}")
     elif platform not in runtimes or architectures != ("arm64",):
-        raise RuntimeError("The Crest core builds arm64 iOS and arm64 iOS Simulator apps")
+        raise RuntimeError("The Crest core builds arm64 iOS, visionOS and their Simulator apps")
     default = Path(os.environ["BUILT_PRODUCTS_DIR"]) / "CrestCore"
     key = "CREST_CORE_LIBRARY_DIR" if platform == "macosx" else "CREST_CORE_FRAMEWORK_DIR"
     output = Path(os.environ[key]).resolve()
@@ -50,7 +54,7 @@ def main():
     environment = {k: v for k, v in os.environ.items()
                    if k in inherited or k.startswith(("DOTNET_", "NUGET_", "LC_"))}
     environment["SDKROOT"] = subprocess.check_output(
-        ["xcrun", "--sdk", platform, "--show-sdk-path"], text=True).strip()
+        ["xcrun", "--sdk", linked_sdks.get(platform, platform), "--show-sdk-path"], text=True).strip()
     version = subprocess.check_output([dotnet, "--version"], cwd=core, env=environment, text=True).strip()
     sdk = subprocess.check_output(["xcrun", "--sdk", platform, "--show-sdk-version"], text=True).strip()
     inputs = [p for folder in ("src", "tools") for p in (core / folder).rglob("*") if p.is_file()

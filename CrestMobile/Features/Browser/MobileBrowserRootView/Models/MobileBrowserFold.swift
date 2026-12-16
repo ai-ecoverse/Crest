@@ -19,7 +19,7 @@ struct MobileBrowserFold: Equatable, Sendable {
     /// The fold dividing the view `proxy` measures into a left and a right
     /// side, or nil while the display is flat, has no fold, or folds across.
     static func dividing(_ proxy: GeometryProxy) -> MobileBrowserFold? {
-        #if canImport(SwiftUICore, _version: 8.0.85)
+        #if canImport(SwiftUICore, _version: 8.0.85) && !os(visionOS)
             if #available(iOS 27.1, *) {
                 let origin = proxy.frame(in: .global).origin
                 return
@@ -34,7 +34,7 @@ struct MobileBrowserFold: Equatable, Sendable {
 
     /// Whether the display `proxy` measures can fold at all, flat or not.
     static func isFoldable(_ proxy: GeometryProxy) -> Bool {
-        #if canImport(SwiftUICore, _version: 8.0.85)
+        #if canImport(SwiftUICore, _version: 8.0.85) && !os(visionOS)
             if #available(iOS 27.1, *) {
                 return !proxy.reservedRegions(kind: .division, options: .includeInactive).isEmpty
             }

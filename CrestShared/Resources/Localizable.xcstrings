@@ -2694,6 +2694,9 @@
     "Apple Translation doesn’t support %@." : {
 
     },
+    "Apple Translation isn’t available on Apple Vision Pro." : {
+
+    },
     "Apple Translation requires a physical device. It is not available in Simulator." : {
 
     },

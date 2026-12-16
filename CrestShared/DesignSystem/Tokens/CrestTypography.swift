@@ -44,7 +44,7 @@ enum CrestTypography {
     /// Display type, rounded and heavy, at `size`, scaling with Dynamic Type
     /// as `style` does where the platform has it.
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             let scaled = UIFontMetrics(forTextStyle: platformStyle(of: style)).scaledValue(for: size)
             return CrestDisplayFace.allo.font(size: scaled, weight: .heavy)
         #else
@@ -72,7 +72,7 @@ enum CrestTypography {
         relativeTo style: Font.TextStyle,
         weight: Font.Weight = .regular
     ) -> Font {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             let scaled = UIFontMetrics(forTextStyle: platformStyle(of: style)).scaledValue(for: size)
             return .system(size: scaled, weight: weight)
         #else
@@ -83,7 +83,7 @@ enum CrestTypography {
     /// Display type at the size `style` has now, which follows the person's
     /// text size where the platform has one.
     private static func display(_ style: Font.TextStyle, weight: CrestDisplayFace.Weight) -> Font {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             let size = UIFont.preferredFont(forTextStyle: platformStyle(of: style)).pointSize
         #else
             let size = NSFont.preferredFont(forTextStyle: platformStyle(of: style)).pointSize
@@ -91,7 +91,7 @@ enum CrestTypography {
         return CrestDisplayFace.allo.font(size: size, weight: weight)
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(visionOS)
         private typealias PlatformTextStyle = UIFont.TextStyle
     #else
         private typealias PlatformTextStyle = NSFont.TextStyle

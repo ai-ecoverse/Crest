@@ -34,6 +34,11 @@ struct BrowserSpaceHeaderActionsMenu: View {
                 .menuIndicator(.hidden)
                 .menuStyle(.borderlessButton)
                 .fixedSize()
+        #elseif os(visionOS)
+            // visionOS draws a menu as a bordered button, which a primary
+            // tint fills; borderless, it reads as the glyph.
+            menu
+                .buttonStyle(.borderless)
         #else
             menu
         #endif

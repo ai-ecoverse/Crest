@@ -15,7 +15,10 @@ final class MobilePageWebView: WKWebView {
         }
     }
 
-    override var inputAccessoryView: UIView? {
-        formAccessory ?? super.inputAccessoryView
-    }
+    // visionOS shows no bar above its keyboard.
+    #if !os(visionOS)
+        override var inputAccessoryView: UIView? {
+            formAccessory ?? super.inputAccessoryView
+        }
+    #endif
 }

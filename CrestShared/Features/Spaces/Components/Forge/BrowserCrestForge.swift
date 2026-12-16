@@ -53,7 +53,7 @@ struct BrowserCrestForge: View {
         }
         // Going into More Customization or back out starts at its top.
         .id(showsMore)
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             .modifier(
                 BrowserCrestForgeStepPages(isEnabled: listsSteps) { step in
                     BrowserCrestForge(branding: $branding, symbol: $symbol, step: .constant(step), showsStepBar: false)
@@ -428,7 +428,7 @@ private enum BrowserCrestForgeHistory {
     static let limit = 40
 }
 
-#if os(iOS)
+#if os(iOS) || os(visionOS)
     /// Opens a listed part on a page of its own, where More Customization
     /// lists the crest's parts.
     private struct BrowserCrestForgeStepPages<Page: View>: ViewModifier {

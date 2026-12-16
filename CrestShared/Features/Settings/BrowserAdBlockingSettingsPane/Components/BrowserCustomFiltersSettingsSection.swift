@@ -17,7 +17,7 @@ struct BrowserCustomFiltersSettingsSection: View {
             TextEditor(text: text(saved: saved))
                 .font(.system(.callout, design: .monospaced))
                 .autocorrectionDisabled()
-                #if os(iOS)
+                #if os(iOS) || os(visionOS)
                     .textInputAutocapitalization(.never)
                 #endif
                 // Long filters scroll inside the editor, so the page lays out

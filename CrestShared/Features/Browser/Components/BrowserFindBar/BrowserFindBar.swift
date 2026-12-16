@@ -89,7 +89,7 @@ struct BrowserFindBar: View {
     private var queryField: some View {
         TextField(String(localized: FindLabel.findPrompt.text), text: queryBinding)
             .textFieldStyle(.plain)
-            #if os(iOS)
+            #if os(iOS) || os(visionOS)
                 // The query stays literal, and the return key reads as search.
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

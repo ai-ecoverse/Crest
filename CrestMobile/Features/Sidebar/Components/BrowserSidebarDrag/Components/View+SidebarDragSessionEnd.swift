@@ -8,7 +8,7 @@ extension View {
         _ token: @escaping @MainActor () -> BrowserDragSessionToken?, in state: BrowserSidebarDragState<Item>
     ) -> some View {
         #if compiler(>=6.4)
-            if #available(iOS 27.0, *) {
+            if #available(iOS 27.0, visionOS 27.0, *) {
                 onDragSessionUpdated { session in
                     switch session.phase {
                     case .ended, .dataTransferCompleted:

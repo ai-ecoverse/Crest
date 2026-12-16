@@ -66,7 +66,7 @@ final class BrowserMobileDragRouter: NSObject, UIDragInteractionDelegate {
         guard let source, let active = source.begin?() else { return [] }
         active.source = source
         active.previewShape = source.previewShape
-        active.previewView = source.makePreview?(source.bounds.width, window.screen.scale)
+        active.previewView = source.makePreview?(source.bounds.width, window.traitCollection.displayScale)
         active.sourceFrame = source.convert(source.bounds, to: window)
         // Keep ownership here. Filling native localContext/localObject made
         // SwiftUI's destination reject otherwise valid JSON drops on iOS 26.
@@ -78,7 +78,7 @@ final class BrowserMobileDragRouter: NSObject, UIDragInteractionDelegate {
         guard let window else { return }
         for active in sessions.objectEnumerator()?.allObjects as? [BrowserMobileDragSession] ?? [] {
             guard !active.isDropping, active.source === source, active.previewShape != source.previewShape,
-                let view = source.makePreview?(active.sourceFrame.width, window.screen.scale)
+                let view = source.makePreview?(active.sourceFrame.width, window.traitCollection.displayScale)
             else { continue }
             active.previewShape = source.previewShape
             active.previewView = view

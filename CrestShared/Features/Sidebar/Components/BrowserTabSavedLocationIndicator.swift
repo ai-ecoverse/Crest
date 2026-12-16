@@ -9,7 +9,7 @@ struct BrowserTabSavedLocationIndicator: View {
             .foregroundStyle(.tertiary)
             .frame(width: 14, height: CrestLayout.minimumHitTarget)
             .contentShape(.rect)
-            #if os(iOS)
+            #if os(iOS) || os(visionOS)
                 .onTapGesture(count: 2, perform: restore)
             #endif
             .help("Away from saved location — double-click to return")

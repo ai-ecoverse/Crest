@@ -100,7 +100,7 @@ struct BrowserAddressContent: View {
             .multilineTextAlignment(.center),
             measuring: text.isEmpty ? Text(prompt) : Text(verbatim: text)
         )
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
             // A combined search and address field keeps the ordinary space
             // bar, which URL keyboards remove.
             .textInputAutocapitalization(.never)
