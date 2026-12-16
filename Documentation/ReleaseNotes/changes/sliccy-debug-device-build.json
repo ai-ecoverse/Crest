@@ -3,8 +3,10 @@
     {
       "id": "sliccy-debug-device-build",
       "category": "internal",
-      "message": "Let the Sliccy Browser device build be a Debug build for Web Inspector, and delete its build products afterwards",
-      "platforms": ["ios"]
+      "message": "Let the Sliccy Browser device build be a Debug build for Web Inspector that keeps the screen awake, and delete its build products afterwards",
+      "platforms": [
+        "ios"
+      ]
     }
   ]
 }

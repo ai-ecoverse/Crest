@@ -26,6 +26,11 @@ struct CrestMobileApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             launch.value?.cloudSyncLifecycle.appPhaseDidChange(to: phase)
+            #if DEBUG
+                // A debug build stays awake in front, so Web Inspector keeps
+                // its pages while someone reads them from a Mac.
+                if phase == .active { UIApplication.shared.isIdleTimerDisabled = true }
+            #endif
         }
     }
 }
