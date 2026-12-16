@@ -70,9 +70,12 @@ final class DevToolsPin {
 }
 
 /// The origins the person allowed to reach the DevTools port, as Settings
-/// keeps them. Crest blocks no ads or trackers on their pages: the agent such
+/// keeps them, `https://www.sliccy.ai` until they change the list. Crest
+/// blocks no ads or trackers on their pages, hides none of their elements and
+/// runs no scriptlets in them, whether or not the port is open: the agent such
 /// a page runs loads its own code, which a tracker rule can mistake for a
 /// tracker by its file name alone, and one blocked module stops it starting.
+/// Site Controls still shows the Space's blocking for them.
 struct DevToolsAllowedPages: Equatable, Sendable {
     // MARK: - Static Variables
 
