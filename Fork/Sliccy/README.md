@@ -67,9 +67,13 @@ Sliccy's `docs/TAB-SYNC.md` describes the records both apps read and write.
   While Settings' "Sync with iCloud" is off, nothing is fetched, published or
   sent, and this device's record is deleted. While sync is on but can't run
   with the current account (the account is changing or unavailable, or the
-  person hasn't chosen which copy to keep), nothing is read or written at all.
-  An account change drops the change token, other devices' tabs and the tabs
-  sent here, so the next account starts from nothing.
+  person hasn't chosen which copy to keep), nothing is read or written at all,
+  and other devices' tabs stop showing. A sync checks this again after every
+  call to iCloud and stops there when it changed; a sync asked for meanwhile
+  runs once it ends. An account change drops everything known of the zone,
+  including which tabs sent here already opened, and a fetch that started
+  under the old account keeps nothing it read. A pause within the account keeps
+  that memory, so a tab that opened never opens again.
 - Each device publishes one `SliccyDevice` record with its tabs. Sliccy lists the
   tabs of its live SLICC instances, one group each. This app lists the web tabs of
   every Space that isn't locked, one group each, with the addresses Super Copy

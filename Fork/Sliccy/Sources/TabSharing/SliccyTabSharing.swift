@@ -55,6 +55,13 @@
         @ObservationIgnored private var isWithdrawn = false
         @ObservationIgnored private var loop: Task<Void, Never>?
         @ObservationIgnored private var isSyncing = false
+        /// Whether something asked for a sync while one ran, which runs again
+        /// once it ends.
+        @ObservationIgnored private var needsAnotherSync = false
+        /// Counts the account changes this device saw. A sync started under
+        /// one count keeps nothing it learned, and writes nothing, once the
+        /// count moved on.
+        @ObservationIgnored private(set) var accountGeneration = 0
         @ObservationIgnored private var isActive = true
 
         private var platform: String {
@@ -123,8 +130,18 @@
         /// The iCloud account changed: everything known of the last one's zone
         /// goes, and sharing waits until the core syncs with the new one.
         func accountDidChange() {
-            forgetAccount()
+            accountGeneration += 1
+            forgetZone()
+            delivered = []
+            unacknowledged = []
             isWithdrawn = false
+        }
+
+        /// Whether a sync started under `generation` may still store what it
+        /// read and write to iCloud: the account hasn't changed since, and the
+        /// core still syncs with it.
+        private func mayContinue(_ generation: Int) -> Bool {
+            generation == accountGeneration && authorization().sharesTabs
         }
 
         /// Syncs when the app comes to the front, and publishes once more as it
@@ -156,19 +173,41 @@
         }
 
         func sync() async {
-            guard !isSyncing, let database else { return }
+            guard let database else { return }
+            guard !isSyncing else {
+                needsAnotherSync = true
+                return
+            }
             isSyncing = true
             defer { isSyncing = false }
+            repeat {
+                needsAnotherSync = false
+                await syncOnce(with: database)
+            } while needsAnotherSync
+        }
+
+        /// One pass: fetch, deliver, publish. After every call to iCloud it
+        /// checks again that the account and the core's sync still allow it,
+        /// and stops there when they don't.
+        private func syncOnce(with database: any SliccySharedTabDatabase) async {
+            let generation = accountGeneration
             let allowed = authorization()
             guard allowed.sharesTabs else {
-                forgetAccount()
-                if allowed.withdrawsRecord { await withdraw(from: database) }
+                // A pause within the account keeps what it knows, so a tab
+                // already opened isn't opened again when sync recovers; only
+                // its devices' tabs stop showing.
+                devices = []
+                if allowed.withdrawsRecord {
+                    forgetZone()
+                    await withdraw(from: database)
+                }
                 return
             }
             isWithdrawn = false
-            await fetch(from: database)
-            await deliverPending(in: database)
-            await publish(to: database)
+            guard await fetch(from: database, generation: generation), mayContinue(generation) else { return }
+            await deliverPending(in: database, generation: generation)
+            guard mayContinue(generation) else { return }
+            await publish(to: database, generation: generation)
         }
 
         /// With sync off, nothing of this device's stays in or comes from
@@ -184,16 +223,15 @@
             }
         }
 
-        /// Drops what this device learned from or wrote to the account's zone:
-        /// the change token, other devices' tabs, the tabs sent here, and what
-        /// it last published, so the next account starts from nothing.
-        private func forgetAccount() {
+        /// Drops what this device read from or wrote to the account's zone:
+        /// the change token, other devices' tabs, the tabs sent here still to
+        /// open, and what it last published. Which tabs already opened here
+        /// stays until the account changes, so none opens twice.
+        private func forgetZone() {
             token = nil
             known = [:]
             devices = []
             pending = [:]
-            delivered = []
-            unacknowledged = []
             published = nil
         }
 
@@ -240,7 +278,7 @@
             }
         }
 
-        private func publish(to database: any SliccySharedTabDatabase) async {
+        private func publish(to database: any SliccySharedTabDatabase, generation: Int) async {
             guard let browser else { return }
             let now = Date()
             let payload = SliccySharedTabCodec.bounded(.init(name: deviceName, groups: groups(of: browser)))
@@ -253,6 +291,7 @@
             else { return }
             do {
                 try await database.save(record)
+                guard generation == accountGeneration else { return }
                 published = (payload, now)
                 failure = nil
             } catch {
@@ -262,17 +301,21 @@
 
         // MARK: - Actions - Fetching
 
-        /// Reads the zone's changes page by page. A page that fails keeps the
-        /// token before it, so the next sync reads it again.
-        private func fetch(from database: any SliccySharedTabDatabase) async {
+        /// Reads the zone's changes page by page, and answers whether it may go
+        /// on. A page that fails keeps the token before it, so the next sync
+        /// reads it again; a page that arrives after the account changed, or
+        /// once the core stopped syncing with it, is dropped unread.
+        private func fetch(from database: any SliccySharedTabDatabase, generation: Int) async -> Bool {
             var more = true
+            var expired: [String] = []
             while more {
                 do {
                     let changes = try await database.changes(since: token)
+                    guard mayContinue(generation) else { return false }
                     for record in changes.records {
                         switch SliccySharedTabCodec.decode(record) {
                         case .device(let device) where device.id != deviceID: known[device.id] = device
-                        case .request(let request): await receive(request, in: database)
+                        case .request(let request): receive(request, expired: &expired)
                         default: break
                         }
                     }
@@ -285,14 +328,17 @@
                     more = changes.moreComing
                     failure = nil
                 } catch let error as CKError where error.code == .changeTokenExpired {
+                    guard mayContinue(generation) else { return false }
                     token = nil
                     known = [:]
                 } catch let error as CKError where error.code == .zoneNotFound {
+                    guard mayContinue(generation) else { return false }
                     // Nobody shared yet; the first publish makes the zone.
                     token = nil
                     known = [:]
                     more = false
                 } catch {
+                    guard mayContinue(generation) else { return false }
                     failure = Self.describe(error)
                     more = false
                 }
@@ -302,14 +348,19 @@
                 let age = now.timeIntervalSince($0.modifiedAt)
                 return age >= -SliccySharedTabCodec.clockSkew && age <= SliccySharedTabCodec.deviceLifetime
             }.sorted { $0.modifiedAt != $1.modifiedAt ? $0.modifiedAt > $1.modifiedAt : $0.id < $1.id }
+            for id in expired {
+                guard mayContinue(generation) else { return false }
+                try? await database.delete(SliccySharedTabCodec.requestRecordID(id))
+            }
+            return true
         }
 
-        /// Keeps a tab sent here to open. Any device deletes a request nobody
-        /// took in time.
-        private func receive(_ request: SliccySharedTabRequest, in database: any SliccySharedTabDatabase) async {
+        /// Keeps a tab sent here to open. A request nobody took in time goes
+        /// in `expired`, which any device deletes.
+        private func receive(_ request: SliccySharedTabRequest, expired: inout [String]) {
             let age = Date().timeIntervalSince(request.createdAt)
             if age > SliccySharedTabCodec.requestLifetime {
-                try? await database.delete(SliccySharedTabCodec.requestRecordID(request.id))
+                expired.append(request.id)
                 return
             }
             guard request.targetDevice == deviceID, age >= -SliccySharedTabCodec.clockSkew,
@@ -321,8 +372,9 @@
         /// Opens each tab sent here, and deletes its request only once it
         /// opened. One that couldn't open, as while no Space can take it,
         /// waits for the next sync.
-        private func deliverPending(in database: any SliccySharedTabDatabase) async {
+        private func deliverPending(in database: any SliccySharedTabDatabase, generation: Int) async {
             for request in pending.values.sorted(by: { $0.createdAt < $1.createdAt }) {
+                guard mayContinue(generation) else { return }
                 if Date().timeIntervalSince(request.createdAt) > SliccySharedTabCodec.requestLifetime {
                     pending[request.id] = nil
                     try? await database.delete(SliccySharedTabCodec.requestRecordID(request.id))
@@ -334,9 +386,10 @@
                 unacknowledged.insert(request.id)
             }
             for id in unacknowledged {
+                guard mayContinue(generation) else { return }
                 do {
                     try await database.delete(SliccySharedTabCodec.requestRecordID(id))
-                    unacknowledged.remove(id)
+                    if generation == accountGeneration { unacknowledged.remove(id) }
                 } catch {
                     failure = Self.describe(error)
                 }

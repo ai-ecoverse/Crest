@@ -90,6 +90,74 @@
             XCTAssertEqual(SliccySharingAuthorization.of(cloudSync, core: core), .off)
         }
 
+        func testAnAccountChangeDuringAFetchKeepsNothingAndWritesNothing() async throws {
+            let database = SliccyMemoryTabDatabase()
+            let request = try sentRequest("5d1c9a1e-0000-4000-8000-000000000002")
+            database.records[request.recordID.recordName] = request
+            database.records["device:\(Self.mac)"] = try macRecord()
+            let browser = makeBrowser()
+            let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
+            sharing.attach(browser: browser, database: database, authorization: { .allowed })
+            // The account changes while the fetch waits for iCloud.
+            database.whileFetching = { sharing.accountDidChange() }
+
+            await sharing.sync()
+
+            XCTAssertTrue(database.saves.isEmpty, "nothing is published after the account changed")
+            XCTAssertTrue(database.deletes.isEmpty)
+            XCTAssertTrue(sharing.devices.isEmpty, "the old account's page isn't kept")
+            XCTAssertFalse(try opened("https://example.com/sent", in: browser))
+        }
+
+        func testSyncTurnedOffDuringAFetchStopsThatSyncAndWithdraws() async throws {
+            let database = SliccyMemoryTabDatabase()
+            let request = try sentRequest("5d1c9a1e-0000-4000-8000-000000000003")
+            database.records[request.recordID.recordName] = request
+            let browser = makeBrowser()
+            let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
+            var allowed = SliccySharingAuthorization.allowed
+            sharing.attach(browser: browser, database: database, authorization: { allowed })
+            // Sync turns off while the fetch waits, and the preference's own
+            // sync asks to run then.
+            database.whileFetching = {
+                allowed = .off
+                await sharing.sync()
+            }
+
+            await sharing.sync()
+
+            XCTAssertTrue(database.saves.isEmpty)
+            XCTAssertFalse(try opened("https://example.com/sent", in: browser))
+            XCTAssertEqual(
+                database.deletes.map(\.recordName), ["device:\(Self.pad)"],
+                "the sync asked for meanwhile runs once this one ends, and withdraws")
+        }
+
+        func testAPauseWithinTheAccountDoesntOpenADeliveredTabAgain() async throws {
+            let database = SliccyMemoryTabDatabase()
+            let request = try sentRequest("5d1c9a1e-0000-4000-8000-000000000004")
+            database.records[request.recordID.recordName] = request
+            let browser = makeBrowser()
+            let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
+            var allowed = SliccySharingAuthorization.allowed
+            sharing.attach(browser: browser, database: database, authorization: { allowed })
+            // The tab opens, but iCloud doesn't take the deletion.
+            database.failsDeletes = true
+            await sharing.sync()
+            XCTAssertEqual(try openedCount("https://example.com/sent", in: browser), 1)
+
+            // Space sync fails for a while, then recovers with a full refetch.
+            allowed = .paused
+            await sharing.sync()
+            allowed = .allowed
+            database.failsDeletes = false
+            database.expiresTokenOnce = true
+            await sharing.sync()
+
+            XCTAssertEqual(try openedCount("https://example.com/sent", in: browser), 1)
+            XCTAssertNil(database.records[request.recordID.recordName], "the delivery is acknowledged at last")
+        }
+
         func testOnlyUnlockedSpacesAreShared() async throws {
             let database = SliccyMemoryTabDatabase()
             let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
@@ -163,6 +231,33 @@
 
         // MARK: - Actions - Fixtures
 
+        private func sentRequest(_ id: String) throws -> CKRecord {
+            try SliccySharedTabCodec.requestRecord(
+                .init(
+                    id: id, targetDevice: Self.pad, sourceDevice: Self.mac, createdAt: Date(),
+                    payload: .init(url: "https://example.com/sent", title: "", group: nil, from: "Mac")))
+        }
+
+        private func macRecord() throws -> CKRecord {
+            try SliccySharedTabCodec.deviceRecord(
+                device: Self.mac, platform: "mac", modifiedAt: Date(),
+                payload: .init(
+                    name: "Mac",
+                    groups: [
+                        .init(
+                            id: "i", name: "seven",
+                            tabs: [.init(id: "t", url: "https://e.test/", title: "", active: nil)])
+                    ]))
+        }
+
+        private func openedCount(_ url: String, in browser: BrowserStore) throws -> Int {
+            try XCTUnwrap(browser.shownSpace).tabs.models.filter { $0.url == url }.count
+        }
+
+        private func opened(_ url: String, in browser: BrowserStore) throws -> Bool {
+            try openedCount(url, in: browser) > 0
+        }
+
         private func makeBrowser(locked: Bool = false, onlyLocked: Bool = false) -> BrowserStore {
             let work = SpaceState.Seed(
                 name: "Work",
@@ -186,12 +281,24 @@
         var deletes: [CKRecord.ID] = []
         var asked: [Data?] = []
         var failsNextPage = false
+        var expiresTokenOnce = false
+        var failsDeletes = false
+        /// Runs while a fetch is suspended, as another task would.
+        var whileFetching: (() async -> Void)?
 
         func changes(since token: Data?) async throws -> SliccySharedTabChanges {
             asked.append(token)
+            if let whileFetching {
+                self.whileFetching = nil
+                await whileFetching()
+            }
             if failsNextPage {
                 failsNextPage = false
                 throw CKError(.networkFailure)
+            }
+            if expiresTokenOnce, token != nil {
+                expiresTokenOnce = false
+                throw CKError(.changeTokenExpired)
             }
             return SliccySharedTabChanges(
                 records: token == nil ? Array(records.values) : [], deletions: [], token: Data("page".utf8),
@@ -204,6 +311,7 @@
         }
 
         func delete(_ recordID: CKRecord.ID) async throws {
+            if failsDeletes { throw CKError(.networkUnavailable) }
             deletes.append(recordID)
             records[recordID.recordName] = nil
         }
