@@ -81,6 +81,9 @@
         static let maxTitleBytes = 512
         static let maxNameBytes = 256
         static let maxIDBytes = 128
+        /// The most a device payload's JSON holds, well under the 1 MiB readers
+        /// accept and CloudKit's record limit, however long the addresses.
+        static let maxPayloadBytes = 512 * 1024
         /// A device that hasn't written for this long is no longer shown.
         static let deviceLifetime: TimeInterval = 30 * 24 * 60 * 60
         /// A request its device hasn't taken by then is deleted unopened.
@@ -140,28 +143,51 @@
         }
 
         /// `payload` within the contract's limits: openable addresses only,
-        /// bounded text, at most `maxGroups` groups and `maxTabs` tabs in all.
+        /// bounded text, at most `maxGroups` groups and `maxTabs` tabs in all,
+        /// and no more tabs than fit `maxPayloadBytes` once encoded, so every
+        /// reader takes the record.
         static func bounded(_ payload: SliccySharedDevicePayload) -> SliccySharedDevicePayload {
             var budget = maxTabs
+            let name = text(payload.name, limit: maxNameBytes)
+            var bytes = 64 + encodedSize(name)
+            var isFull = false
             var seen = Set<String>()
             var groups: [SliccySharedTabGroup] = []
             for group in payload.groups.prefix(maxGroups) {
                 let id = text(group.id, limit: maxIDBytes)
-                guard !id.isEmpty, seen.insert(id).inserted, budget > 0 else { continue }
+                let groupName = text(group.name, limit: maxNameBytes)
+                let groupBytes = 48 + encodedSize([id, groupName])
+                guard !id.isEmpty, !isFull, budget > 0, bytes + groupBytes <= maxPayloadBytes,
+                    seen.insert(id).inserted
+                else { continue }
+                bytes += groupBytes
                 var tabIDs = Set<String>()
-                let tabs = group.tabs.compactMap { tab -> SliccySharedTab? in
+                var tabs: [SliccySharedTab] = []
+                for tab in group.tabs where budget > 0 && !isFull {
                     let tabID = text(tab.id, limit: maxIDBytes)
-                    guard !tabID.isEmpty, tabIDs.insert(tabID).inserted, let url = webAddress(tab.url) else {
-                        return nil
-                    }
-                    return SliccySharedTab(
+                    guard !tabID.isEmpty, !tabIDs.contains(tabID), let url = webAddress(tab.url) else { continue }
+                    let kept = SliccySharedTab(
                         id: tabID, url: url, title: text(tab.title, limit: maxTitleBytes),
                         active: tab.active == true ? true : nil)
-                }.prefix(budget)
-                budget -= tabs.count
-                groups.append(.init(id: id, name: text(group.name, limit: maxNameBytes), tabs: Array(tabs)))
+                    let size = encodedSize(kept) + 1
+                    guard bytes + size <= maxPayloadBytes else {
+                        isFull = true
+                        break
+                    }
+                    bytes += size
+                    tabIDs.insert(tabID)
+                    tabs.append(kept)
+                    budget -= 1
+                }
+                groups.append(.init(id: id, name: groupName, tabs: tabs))
             }
-            return .init(name: text(payload.name, limit: maxNameBytes), groups: groups)
+            return .init(name: name, groups: groups)
+        }
+
+        /// How many bytes `value` takes as payload JSON; one that doesn't
+        /// encode takes the whole budget.
+        private static func encodedSize(_ value: some Encodable) -> Int {
+            (try? encoder.encode(value))?.count ?? maxPayloadBytes
         }
 
         // MARK: - Actions - Records

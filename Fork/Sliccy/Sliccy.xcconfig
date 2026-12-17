@@ -22,8 +22,15 @@ PROVISIONING_PROFILE_SPECIFIER = $(SLICCY_PROFILE_$(PRODUCT_NAME)_$(SLICCY_SIGNI
 CREST_MOBILE_BUNDLE_IDENTIFIER = ai.sliccy.browser
 
 SLICCY_GENERATED = $(SRCROOT)/Fork/Sliccy/.generated
-INFOPLIST_FILE = $(SLICCY_GENERATED)/$(PRODUCT_NAME)-Info.plist
-CODE_SIGN_ENTITLEMENTS = $(SLICCY_GENERATED)/$(PRODUCT_NAME).entitlements
+// Only the app and its share extension take the generated files; the unit
+// tests keep the Info.plist Xcode generates for them, so they run under the
+// brand on the Simulator.
+SLICCY_INFOPLIST_Crest = $(SLICCY_GENERATED)/Crest-Info.plist
+SLICCY_INFOPLIST_CrestShareExtension = $(SLICCY_GENERATED)/CrestShareExtension-Info.plist
+SLICCY_ENTITLEMENTS_Crest = $(SLICCY_GENERATED)/Crest.entitlements
+SLICCY_ENTITLEMENTS_CrestShareExtension = $(SLICCY_GENERATED)/CrestShareExtension.entitlements
+INFOPLIST_FILE = $(SLICCY_INFOPLIST_$(PRODUCT_NAME))
+CODE_SIGN_ENTITLEMENTS = $(SLICCY_ENTITLEMENTS_$(PRODUCT_NAME))
 
 ASSETCATALOG_COMPILER_APPICON_NAME = SliccyIcon
 // Crest's alternate icons are Crest marks, so the build offers none.

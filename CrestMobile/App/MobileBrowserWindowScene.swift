@@ -121,6 +121,10 @@ struct MobileBrowserWindowScene: View {
                 switch phase {
                 case .active:
                     activateWindow()
+                    #if SLICCY
+                        // Tabs Sliccy on the Mac sends open in the window in front.
+                        SliccyTabSharing.shared.windowDidBecomeActive(model.browser)
+                    #endif
                 case .inactive:
                     sidebarWidgets.suspendHost(id: model.windowState.id)
                     model.prepareForInactiveScene()

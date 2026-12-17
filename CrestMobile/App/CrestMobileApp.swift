@@ -252,7 +252,7 @@ private final class BrowserMobileApplication {
             self.browser.family.configureSpaceDataCleanup(self.pageStoreRegistry, from: self.browser)
             self.filterLists.start()
             #if SLICCY
-                SliccyTabSharing.shared.start(browser: self.browser)
+                SliccyTabSharing.shared.start(browser: self.browser, cloudSync: self.cloudSync)
             #endif
             await self.cloudSync.start()
         }

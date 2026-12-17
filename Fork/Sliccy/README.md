@@ -63,6 +63,8 @@ beside `CrestPrivate`, where Crest syncs Spaces. Crest's sync engine reads only
 its own zone, and the tab sharing reads and writes only `SliccyTabs`.
 Sliccy's `docs/TAB-SYNC.md` describes the records both apps read and write.
 
+- Tab sharing follows Settings' "Sync with iCloud": while it is off, nothing
+  is fetched, published or sent, and this device's record is deleted.
 - Each device publishes one `SliccyDevice` record with its tabs. Sliccy lists the
   tabs of its live SLICC instances, one group each. This app lists the web tabs of
   every Space that isn't locked, one group each, with the addresses Super Copy
@@ -70,13 +72,21 @@ Sliccy's `docs/TAB-SYNC.md` describes the records both apps read and write.
 - The Start Page offers the Mac's tabs once a Mac shares some. A tab opens in the
   Space shown, and Open All opens an instance's tabs at once.
 - A tab's menu sends it to a Mac as a `SliccyTabRequest`. Tabs a Mac sends here
-  open behind the tab shown, in the Space the Mac named when it isn't locked.
+  open behind the tab shown in the window in front: in the Space the Mac named,
+  else the one shown, else the first, whichever isn't locked. A request is
+  deleted only once its tab opened; until then every sync tries again.
 - `Sources/TabSharing` holds the sharing, under the `SLICCY` condition. It
   fetches when the app comes to the front and every 30 seconds while it is there,
-  without a second sync engine beside Crest's. Three upstream files call into it,
+  without a second sync engine beside Crest's. A page of changes that failed is
+  read again, since its token isn't kept. Four upstream files call into it,
   each under `#if SLICCY`: the app's launch and phase changes
-  (`CrestMobileApp.swift`), the Start Page (`BrowserStartPageStack.swift`) and a
-  tab's menu (`BrowserTabOrganizationMenuContent.swift`).
+  (`CrestMobileApp.swift`), the window in front (`MobileBrowserWindowScene.swift`),
+  the Start Page (`BrowserStartPageStack.swift`) and a tab's menu
+  (`BrowserTabOrganizationMenuContent.swift`).
+- `CrestMobileTests/SliccyTabSharingTests.swift` tests it, also under
+  `SLICCY`. Run it on the Simulator with the xcconfig, which gives only the app
+  and its share extension the generated Info.plist and entitlements:
+  `xcodebuild -project Crest.xcodeproj -scheme CrestMobile -xcconfig Fork/Sliccy/Sliccy.xcconfig -destination 'platform=iOS Simulator,name=<device>' CODE_SIGNING_ALLOWED=NO -only-testing:CrestMobileTests/SliccyTabSharingTests test`.
 - Setup's page on bringing tabs in stands in for upstream's, which names Crest on
   the Mac, and names Sliccy on the Mac instead.
 

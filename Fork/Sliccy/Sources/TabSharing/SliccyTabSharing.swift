@@ -9,8 +9,9 @@
     /// the web tabs of every Space nobody locked, with addresses Super Copy
     /// cleaned, shows the tabs Sliccy shares from the SLICC instances on each
     /// Mac, and opens the tabs another device sends here. It runs only while
-    /// the app is in front, and reads and writes only the `SliccyTabs` zone,
-    /// never the records Crest syncs Spaces through.
+    /// the app is in front and the person keeps "Sync with iCloud" on, and reads
+    /// and writes only the `SliccyTabs` zone, never the records Crest syncs
+    /// Spaces through.
     @MainActor
     @Observable
     final class SliccyTabSharing {
@@ -33,12 +34,24 @@
         var macs: [SliccySharedDevice] { devices.filter(\.isMac) }
 
         @ObservationIgnored let deviceID: String
+        @ObservationIgnored private let deviceName: String
         @ObservationIgnored private var browser: BrowserStore?
-        @ObservationIgnored private var database: CKDatabase?
-        @ObservationIgnored private var token: CKServerChangeToken?
+        /// The window the person last brought to the front, whose Space a tab
+        /// sent here opens in.
+        @ObservationIgnored private weak var activeWindow: BrowserStore?
+        @ObservationIgnored private var database: (any SliccySharedTabDatabase)?
+        /// Whether the person lets this device sync with iCloud.
+        @ObservationIgnored private var isAllowed: () -> Bool = { false }
+        @ObservationIgnored private var token: Data?
         @ObservationIgnored private var known: [String: SliccySharedDevice] = [:]
+        /// Tabs sent here that haven't opened yet, which every sync tries again.
+        @ObservationIgnored private var pending: [String: SliccySharedTabRequest] = [:]
         @ObservationIgnored private var delivered: Set<String> = []
+        /// Requests that opened but whose deletion iCloud hasn't taken yet.
+        @ObservationIgnored private var unacknowledged: Set<String> = []
         @ObservationIgnored private var published: (payload: SliccySharedDevicePayload, at: Date)?
+        /// Whether this device's record is gone from iCloud while sync is off.
+        @ObservationIgnored private var isWithdrawn = false
         @ObservationIgnored private var loop: Task<Void, Never>?
         @ObservationIgnored private var isSyncing = false
         @ObservationIgnored private var isActive = true
@@ -53,26 +66,31 @@
 
         // MARK: - Initializers
 
-        private init(defaults: UserDefaults = .standard) {
-            if let existing = defaults.string(forKey: Self.deviceIDKey).flatMap(SliccySharedTabCodec.identity) {
-                deviceID = existing
+        init(deviceID: String? = nil, deviceName: String = UIDevice.current.name, defaults: UserDefaults = .standard) {
+            if let deviceID = deviceID.flatMap(SliccySharedTabCodec.identity) {
+                self.deviceID = deviceID
+            } else if let existing = defaults.string(forKey: Self.deviceIDKey).flatMap(SliccySharedTabCodec.identity) {
+                self.deviceID = existing
             } else {
-                deviceID = UUID().uuidString.lowercased()
-                defaults.set(deviceID, forKey: Self.deviceIDKey)
+                self.deviceID = UUID().uuidString.lowercased()
+                defaults.set(self.deviceID, forKey: Self.deviceIDKey)
             }
+            self.deviceName = deviceName
         }
 
         // MARK: - Actions - Lifecycle
 
         /// Starts sharing over `browser`'s Spaces in the app's CloudKit
-        /// container. An isolated launch, or a build without a container,
-        /// shares nothing.
-        func start(browser: BrowserStore) {
+        /// container while `cloudSync` is on. An isolated launch, or a build
+        /// without a container, shares nothing.
+        func start(browser: BrowserStore, cloudSync: BrowserCloudSyncController) {
             guard loop == nil, !BrowserLaunchEnvironment.current.requiresIsolation,
-                let container = BrowserCloudSyncConfiguration.configured()?.containerIdentifier
+                let container = cloudSync.containerIdentifier
             else { return }
-            self.browser = browser
-            database = CKContainer(identifier: container).privateCloudDatabase
+            attach(
+                browser: browser, database: SliccyCloudKitTabDatabase(containerIdentifier: container),
+                isAllowed: { [weak cloudSync] in cloudSync?.isEnabled ?? false })
+            followSyncPreference()
             loop = Task { [weak self] in
                 while !Task.isCancelled {
                     guard let self else { return }
@@ -80,6 +98,16 @@
                     do { try await Task.sleep(for: Self.interval) } catch { return }
                 }
             }
+        }
+
+        /// Shares over `browser`'s Spaces through `database` while `isAllowed`
+        /// answers true, without syncing on its own.
+        func attach(
+            browser: BrowserStore, database: any SliccySharedTabDatabase, isAllowed: @escaping () -> Bool
+        ) {
+            self.browser = browser
+            self.database = database
+            self.isAllowed = isAllowed
         }
 
         /// Syncs when the app comes to the front, and publishes once more as it
@@ -90,12 +118,55 @@
             Task { await sync() }
         }
 
+        /// The window a person brought to the front, where tabs sent here open.
+        func windowDidBecomeActive(_ window: BrowserStore) {
+            activeWindow = window
+        }
+
+        /// Syncs again whenever the person turns "Sync with iCloud" on or off,
+        /// so turning it off takes this device's tabs out of iCloud at once.
+        private func followSyncPreference() {
+            withObservationTracking {
+                _ = isAllowed()
+            } onChange: { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.followSyncPreference()
+                    await self.sync()
+                }
+            }
+        }
+
         func sync() async {
-            guard !isSyncing, database != nil else { return }
+            guard !isSyncing, let database else { return }
             isSyncing = true
             defer { isSyncing = false }
-            await fetch()
-            await publish()
+            guard isAllowed() else {
+                await withdraw(from: database)
+                return
+            }
+            isWithdrawn = false
+            await fetch(from: database)
+            await deliverPending(in: database)
+            await publish(to: database)
+        }
+
+        /// With sync off, nothing of this device's stays in or comes from
+        /// iCloud: its record is deleted, once each launch, and what other
+        /// devices shared is forgotten.
+        private func withdraw(from database: any SliccySharedTabDatabase) async {
+            known = [:]
+            devices = []
+            pending = [:]
+            token = nil
+            published = nil
+            guard !isWithdrawn else { return }
+            do {
+                try await database.delete(SliccySharedTabCodec.deviceRecordID(deviceID))
+                isWithdrawn = true
+            } catch {
+                failure = Self.describe(error)
+            }
         }
 
         // MARK: - Actions - Sending
@@ -103,16 +174,22 @@
         /// Asks `device` to open `url`, in `group` there when given.
         @discardableResult
         func send(_ url: URL, title: String, to device: String, group: String? = nil) async -> Bool {
-            guard let database, let address = SliccySharedTabCodec.webAddress(url.absoluteString),
+            guard let database, isAllowed(), let address = SliccySharedTabCodec.webAddress(url.absoluteString),
                 let target = SliccySharedTabCodec.identity(device), target != deviceID
             else { return false }
             let request = SliccySharedTabRequest(
                 id: UUID().uuidString.lowercased(), targetDevice: target, sourceDevice: deviceID, createdAt: Date(),
                 payload: .init(
                     url: address, title: SliccySharedTabCodec.text(title, limit: SliccySharedTabCodec.maxTitleBytes),
-                    group: group, from: UIDevice.current.name))
+                    group: group, from: deviceName))
             guard let record = try? SliccySharedTabCodec.requestRecord(request) else { return false }
-            return await save(record, in: database)
+            do {
+                try await database.save(record)
+                return true
+            } catch {
+                failure = Self.describe(error)
+                return false
+            }
         }
 
         // MARK: - Actions - Publishing
@@ -134,11 +211,10 @@
             }
         }
 
-        private func publish() async {
-            guard let browser, let database else { return }
+        private func publish(to database: any SliccySharedTabDatabase) async {
+            guard let browser else { return }
             let now = Date()
-            let payload = SliccySharedTabCodec.bounded(
-                .init(name: UIDevice.current.name, groups: groups(of: browser)))
+            let payload = SliccySharedTabCodec.bounded(.init(name: deviceName, groups: groups(of: browser)))
             if let published, published.payload == payload, now.timeIntervalSince(published.at) < Self.heartbeat {
                 return
             }
@@ -146,55 +222,37 @@
                 let record = try? SliccySharedTabCodec.deviceRecord(
                     device: deviceID, platform: platform, modifiedAt: now, payload: payload)
             else { return }
-            if await save(record, in: database) { published = (payload, now) }
-        }
-
-        /// Saves `record` over the server's copy, which only this device writes,
-        /// making the zone first when it isn't there.
-        private func save(_ record: CKRecord, in database: CKDatabase) async -> Bool {
-            for attempt in 0..<2 {
-                do {
-                    let (saved, _) = try await database.modifyRecords(
-                        saving: [record], deleting: [], savePolicy: .changedKeys)
-                    _ = try saved[record.recordID]?.get()
-                    failure = nil
-                    return true
-                } catch let error as CKError where error.code == .zoneNotFound && attempt == 0 {
-                    do {
-                        _ = try await database.modifyRecordZones(
-                            saving: [CKRecordZone(zoneID: SliccySharedTabCodec.zoneID)], deleting: [])
-                    } catch {
-                        failure = Self.describe(error)
-                        return false
-                    }
-                } catch {
-                    failure = Self.describe(error)
-                    return false
-                }
+            do {
+                try await database.save(record)
+                published = (payload, now)
+                failure = nil
+            } catch {
+                failure = Self.describe(error)
             }
-            return false
         }
 
         // MARK: - Actions - Fetching
 
-        private func fetch() async {
-            guard let database else { return }
+        /// Reads the zone's changes page by page. A page that fails keeps the
+        /// token before it, so the next sync reads it again.
+        private func fetch(from database: any SliccySharedTabDatabase) async {
             var more = true
             while more {
                 do {
-                    let changes = try await database.recordZoneChanges(
-                        inZoneWith: SliccySharedTabCodec.zoneID, since: token)
-                    for case .success(let modification) in changes.modificationResultsByID.values {
-                        switch SliccySharedTabCodec.decode(modification.record) {
+                    let changes = try await database.changes(since: token)
+                    for record in changes.records {
+                        switch SliccySharedTabCodec.decode(record) {
                         case .device(let device) where device.id != deviceID: known[device.id] = device
-                        case .request(let request): await take(request, in: database)
+                        case .request(let request): await receive(request, in: database)
                         default: break
                         }
                     }
-                    for deletion in changes.deletions where deletion.recordID.recordName.hasPrefix("device:") {
-                        known[String(deletion.recordID.recordName.dropFirst("device:".count))] = nil
+                    for deletion in changes.deletions {
+                        let name = deletion.recordName
+                        if name.hasPrefix("device:") { known[String(name.dropFirst("device:".count))] = nil }
+                        if name.hasPrefix("request:") { pending[String(name.dropFirst("request:".count))] = nil }
                     }
-                    token = changes.changeToken
+                    token = changes.token
                     more = changes.moreComing
                     failure = nil
                 } catch let error as CKError where error.code == .changeTokenExpired {
@@ -217,24 +275,62 @@
             }.sorted { $0.modifiedAt != $1.modifiedAt ? $0.modifiedAt > $1.modifiedAt : $0.id < $1.id }
         }
 
-        /// Opens a tab sent here once, in the Space the sender chose when this
-        /// device has it unlocked, then deletes the request. Any device deletes
-        /// a request nobody took in time.
-        private func take(_ request: SliccySharedTabRequest, in database: CKDatabase) async {
+        /// Keeps a tab sent here to open. Any device deletes a request nobody
+        /// took in time.
+        private func receive(_ request: SliccySharedTabRequest, in database: any SliccySharedTabDatabase) async {
             let age = Date().timeIntervalSince(request.createdAt)
-            let recordID = SliccySharedTabCodec.requestRecordID(request.id)
             if age > SliccySharedTabCodec.requestLifetime {
-                _ = try? await database.modifyRecords(saving: [], deleting: [recordID])
+                try? await database.delete(SliccySharedTabCodec.requestRecordID(request.id))
                 return
             }
             guard request.targetDevice == deviceID, age >= -SliccySharedTabCodec.clockSkew,
-                !delivered.contains(request.id), let browser, let url = URL(string: request.payload.url)
+                !delivered.contains(request.id)
             else { return }
-            delivered.insert(request.id)
-            let chosen = request.payload.group.flatMap(UUID.init(uuidString:)).flatMap(browser.spaceModel)
-            let space = chosen?.settings.accessPolicy == .open ? chosen : browser.shownSpace
-            if let space { browser.openBackgroundTab(url: url, in: space.id) }
-            _ = try? await database.modifyRecords(saving: [], deleting: [recordID])
+            pending[request.id] = request
+        }
+
+        /// Opens each tab sent here, and deletes its request only once it
+        /// opened. One that couldn't open, as while no Space can take it,
+        /// waits for the next sync.
+        private func deliverPending(in database: any SliccySharedTabDatabase) async {
+            for request in pending.values.sorted(by: { $0.createdAt < $1.createdAt }) {
+                if Date().timeIntervalSince(request.createdAt) > SliccySharedTabCodec.requestLifetime {
+                    pending[request.id] = nil
+                    try? await database.delete(SliccySharedTabCodec.requestRecordID(request.id))
+                    continue
+                }
+                guard open(request) else { continue }
+                pending[request.id] = nil
+                delivered.insert(request.id)
+                unacknowledged.insert(request.id)
+            }
+            for id in unacknowledged {
+                do {
+                    try await database.delete(SliccySharedTabCodec.requestRecordID(id))
+                    unacknowledged.remove(id)
+                } catch {
+                    failure = Self.describe(error)
+                }
+            }
+        }
+
+        /// Opens a tab sent here behind the tab shown in the window the person
+        /// last brought to the front: in the Space the sender named, or the
+        /// one shown, or the first, whichever is unlocked first. Answers
+        /// whether a tab opened.
+        private func open(_ request: SliccySharedTabRequest) -> Bool {
+            guard let window = activeWindow ?? browser, let url = URL(string: request.payload.url) else { return false }
+            func unlocked(_ space: SpaceModel?) -> SpaceModel? {
+                guard let space, space.settings.accessPolicy == .open, !window.isDeleting(space.id) else { return nil }
+                return space
+            }
+            let named = request.payload.group.flatMap(UUID.init(uuidString:)).flatMap(window.spaceModel)
+            let spaces = window.workspaceModel?.spaces.models ?? []
+            guard
+                let space = unlocked(named) ?? unlocked(window.shownSpace)
+                    ?? spaces.lazy.compactMap(unlocked).first
+            else { return false }
+            return window.openBackgroundTab(url: url, in: space.id) != nil
         }
 
         private static func describe(_ error: Error) -> String {
