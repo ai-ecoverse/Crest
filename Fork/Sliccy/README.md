@@ -36,9 +36,11 @@ Grotesk, and the cone from SLICC's logos.
   Settings and the Start Page draw it), `SliccyMark` (the cone) and
   `SliccyAccent`, the app's tint.
 - `Resources/` holds Space Grotesk, under the SIL Open Font License.
-- `Sources/` holds stand-ins for six upstream files: the palette, the theme,
-  the display face, the mark, the app icon and the app icon picker, which the
-  build hides since there are no alternate icons. Each keeps its upstream
+- `Sources/` holds stand-ins for seven upstream files: the palette, the theme,
+  the display face, the mark, the app icon, the app icon picker, which the
+  build hides since there are no alternate icons, and the product identity,
+  which names the app Sliccy Browser in About but keeps Crest's names for its
+  folders and keychain entries. Each keeps its upstream
   type's name and members, so the rest of the app reads it unchanged.
   They compile only under the `SLICCY` condition `Sliccy.xcconfig` sets,
   and the xcconfig leaves the upstream files out with

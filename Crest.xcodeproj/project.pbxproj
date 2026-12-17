@@ -8979,6 +8979,7 @@
 		A134B460FD38F2839D1A84FF /* BrowserEngineExtensionSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 600BB771EF64278CDEE4A9FB /* BrowserEngineExtensionSettingsPane.swift */; };
 		A13DB811F1A198FF830D5541 /* BrowserSplitCardResizeHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB42C1814F9B9FAACC18E4B2 /* BrowserSplitCardResizeHandle.swift */; };
 		A13F158AACF72C98BD981BA9 /* BrowserPageRuntimeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C848F178381633E1CEFAACE /* BrowserPageRuntimeStore.swift */; };
+		A14B8837D40E0C7BA280D133 /* ProductIdentity+Sliccy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEADAB1F9B37C67E9612F4D3 /* ProductIdentity+Sliccy.swift */; };
 		A14C6B87A7661FE05372A9A2 /* BrowserTabPreviewLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21880DE272DFD0D8E75580A1 /* BrowserTabPreviewLayer.swift */; };
 		A154E479F26D7AC8E475ED9A /* BrowserPageSurfacePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE91BF62B96DBFF8E89FAF23 /* BrowserPageSurfacePresentation.swift */; };
 		A15654BD9BB4E788F8E613DF /* BrowserMacAgents+Tabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0266077E68550D27993513F0 /* BrowserMacAgents+Tabs.swift */; };
@@ -14338,10 +14339,10 @@
 		C233CF86D8A7BCB83478C0FD /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = Contents/Helpers;
-			dstSubfolderSpec = 1;
+			dstPath = "";
+			dstSubfolderSpec = 13;
 			files = (
-				095A270ED3CF16A5D4880916 /* CrestBrowserHelper in Embed Dependencies */,
+				FD7AE579582BBE1FC03BA342 /* CrestDockTilePlugin.bundle in Embed Dependencies */,
 			);
 			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -14360,10 +14361,10 @@
 		E5DF0E7CEB816358EC452393 /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
 			files = (
-				FD7AE579582BBE1FC03BA342 /* CrestDockTilePlugin.bundle in Embed Dependencies */,
+				095A270ED3CF16A5D4880916 /* CrestBrowserHelper in Embed Dependencies */,
 			);
 			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -16768,6 +16769,7 @@
 		CE7F5DB34CE8266117BDA108 /* BrowserNotices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserNotices.swift; sourceTree = "<group>"; };
 		CE9225E5FD3DC56AE6E97A34 /* TabsImported+CoreState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TabsImported+CoreState.swift"; sourceTree = "<group>"; };
 		CE955FDD2760738B1E171809 /* BrowserUtilityDownloadDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserUtilityDownloadDestination.swift; sourceTree = "<group>"; };
+		CEADAB1F9B37C67E9612F4D3 /* ProductIdentity+Sliccy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProductIdentity+Sliccy.swift"; sourceTree = "<group>"; };
 		CEB3B8DA7BC145CE828D94BA /* DeferredWebsiteDataStoreCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeferredWebsiteDataStoreCleanup.swift; sourceTree = "<group>"; };
 		CEB9D20386AEBE0733AFAB8E /* BrowserPlatformCommandPaletteDismissLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserPlatformCommandPaletteDismissLayer.swift; sourceTree = "<group>"; };
 		CEDD6F8E3AFDA90B4DAFCE5C /* VisionGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionGlass.swift; sourceTree = "<group>"; };
@@ -23870,6 +23872,7 @@
 				639C0724FB5EF6347026B4C8 /* CrestBrandTheme+Sliccy.swift */,
 				6E875FCEFBCA2FB3F0F8BE5F /* CrestDisplayFace+Sliccy.swift */,
 				6569226E914853588BACA622 /* CrestStartPageMark+Sliccy.swift */,
+				CEADAB1F9B37C67E9612F4D3 /* ProductIdentity+Sliccy.swift */,
 			);
 			name = Sources;
 			path = Fork/Sliccy/Sources;
@@ -32801,6 +32804,7 @@
 				27A9DA21AB2B4A0937A7C3D3 /* PopupTrigger+WebKit.swift in Sources */,
 				CD127B370C5BF7B76E622109 /* PressKeyInPage+WebKitEnginePages.swift in Sources */,
 				D9CFC98BD87AE1A8C53FA001 /* PrivateBrowsingCredentialVault.swift in Sources */,
+				A14B8837D40E0C7BA280D133 /* ProductIdentity+Sliccy.swift in Sources */,
 				F7AA53D5BC33A399B554E379 /* ProductIdentity.swift in Sources */,
 				16F74E56CF64C5876EBAB27B /* PromptSettled+CoreState.swift in Sources */,
 				9F386FA9E5B3D573789B4539 /* QuitWithDownloadsAsked+CoreState.swift in Sources */,

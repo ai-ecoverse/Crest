@@ -34,6 +34,6 @@ ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = SliccyAccent
 // the upstream files left out here, which brand.py checks are the ones its
 // copies were made from. Space Grotesk replaces Allo.
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) SLICCY
-EXCLUDED_SOURCE_FILE_NAMES = $(inherited) CrestBrandPalette.swift CrestBrandTheme.swift CrestDisplayFace.swift CrestStartPageMark.swift BrowserPlatformAppIcon.swift BrowserPlatformAppIconSettingsSection.swift AlloVariable.ttf AlloVariable-OFL.txt
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) CrestBrandPalette.swift CrestBrandTheme.swift CrestDisplayFace.swift CrestStartPageMark.swift BrowserPlatformAppIcon.swift BrowserPlatformAppIconSettingsSection.swift ProductIdentity.swift AlloVariable.ttf AlloVariable-OFL.txt
 // The build phase that names the app Sliccy Browser in its string tables.
 SLICCY_BRAND = YES
