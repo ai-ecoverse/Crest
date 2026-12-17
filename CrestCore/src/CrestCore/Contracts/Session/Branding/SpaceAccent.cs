@@ -12,7 +12,7 @@ public sealed class SpaceAccent {
 
     /// The Ice Cream Parlor, the look a first Space wears.
     public static readonly SpaceAccent Indigo = new(name: "indigo",
-        legacyColors: [Tincture.Ink, Tincture.Ocean, Tincture.Gold], house: SpaceHouse.Parlor, swatch: Tincture.Indigo);
+        legacyColors: [Tincture.Ink, Tincture.Ocean, Tincture.Gold], house: SpaceHouse.Parlor.Look, swatch: Tincture.Indigo);
     /// Sun.
     public static readonly SpaceAccent Orange = new(name: "orange",
         legacyColors: [Tincture.Ember, Tincture.Gold, Tincture.Ocean], house: SpaceHouse.Sun.Look, swatch: Tincture.Ember);

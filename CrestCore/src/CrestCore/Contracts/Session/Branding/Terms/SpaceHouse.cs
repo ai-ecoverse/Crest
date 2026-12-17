@@ -33,9 +33,22 @@ public sealed class SpaceHouse {
     // The simple houses: a bold rounded figure raised off a soft shape, in
     // Crest's own colors. Each wears Crest's own app icon.
 
+    /// Sliccy Browser's own look, the Ice Cream Parlor, which a first Space
+    /// wears and the gallery offers first in Crest's place: a soft-serve cone
+    /// on a round strawberry scoop, over SLICC's ink running down into a deep
+    /// berry, with mint for the Space's controls. It is built from its colors
+    /// rather than tinctures, which the Mac's colour goldens are worked out
+    /// for, and the goldens leave it out.
+    public static readonly SpaceHouse Parlor = new("parlor", "Ice Cream Parlor", SpaceHouseStyle.Simple, appIconName: null,
+        HouseLook(background: [new BrandColor(0.102, 0.102, 0.102), new BrandColor(0.478, 0.169, 0.302)],
+            accent: [new BrandColor(0.200, 0.902, 0.627)], pattern: new BrandColor(0.949, 0.541, 0.667),
+            Simple(CrestBackplate.Circle, CrestSymbol.BrightStar) with { Charge = new(CrestChargeKind.Emoji, Text: "🍦") },
+            backgroundAngle: CrestWashAngle));
+
     /// Crest's own look: ink washing down through dusk into sky, a bright
-    /// butter star on a coral shield, the colors of Crest's mark.
-    public static readonly SpaceHouse Crest = new("crest", "Crest", SpaceHouseStyle.Simple, appIconName: null, HouseLook(
+    /// butter star on a coral shield, the colors of Crest's mark. A Space that
+    /// wears it keeps it, but the gallery offers the Parlor in its place.
+    public static readonly SpaceHouse Crest = new("crest", "Crest", SpaceHouseStyle.Simple, appIconName: null, isOffered: false, HouseLook(
         background: [Tincture.CrestInk, Tincture.CrestDusk, Tincture.CrestSky], accent: [Tincture.CrestButter],
         Tincture.CrestCoral, Simple(CrestBackplate.SoftShield, CrestSymbol.BrightStar), backgroundAngle: CrestWashAngle));
 
@@ -133,20 +146,8 @@ public sealed class SpaceHouse {
         Arms(CrestBackplate.Seal, CrestSymbol.Raven, CrestTrim.DoubleRing, edgeWidth: 0.45, trimWeight: 0.9, depth: CrestDepth.None),
         texture: 0.3));
 
-    /// Sliccy Browser's own look, the Ice Cream Parlor, which a first Space
-    /// wears: a soft-serve cone on a round strawberry scoop, over SLICC's ink
-    /// running down into a deep berry, with mint for the Space's controls.
-    /// It is no house: the houses and their tinctures are closed sets the
-    /// Mac's colour goldens are worked out for, so it is built from its
-    /// colors alone, and a Space keeps it until another look is chosen.
-    public static readonly SpaceBranding Parlor = HouseLook(
-        background: [new BrandColor(0.102, 0.102, 0.102), new BrandColor(0.478, 0.169, 0.302)],
-        accent: [new BrandColor(0.200, 0.902, 0.627)], pattern: new BrandColor(0.949, 0.541, 0.667),
-        Simple(CrestBackplate.Circle, CrestSymbol.BrightStar) with { Charge = new(CrestChargeKind.Emoji, Text: "🍦") },
-        backgroundAngle: CrestWashAngle);
-
     public static IReadOnlyList<SpaceHouse> All { get; } =
-        [Crest, Moon, Summit, Lens, Spark, Grove, Winter, Lion, Storm, Dragon, Meadow, Iron, River, Sun, Vigil];
+        [Parlor, Crest, Moon, Summit, Lens, Spark, Grove, Winter, Lion, Storm, Dragon, Meadow, Iron, River, Sun, Vigil];
 
     #endregion
 
@@ -168,15 +169,23 @@ public sealed class SpaceHouse {
     /// house that wears Crest's own icon.
     public string? AppIconName { get; }
 
+    /// Whether the gallery offers the house. One it doesn't still draws on
+    /// the Spaces that wear it.
+    public bool IsOffered { get; }
+
     #endregion
 
     #region Constructors
 
-    private SpaceHouse(string name, string title, SpaceHouseStyle style, string? appIconName, SpaceBranding look) {
+    private SpaceHouse(string name, string title, SpaceHouseStyle style, string? appIconName, SpaceBranding look)
+        : this(name, title, style, appIconName, isOffered: true, look) { }
+
+    private SpaceHouse(string name, string title, SpaceHouseStyle style, string? appIconName, bool isOffered, SpaceBranding look) {
         Name = name;
         Title = title;
         Style = style;
         AppIconName = appIconName;
+        IsOffered = isOffered;
         Look = look;
     }
 

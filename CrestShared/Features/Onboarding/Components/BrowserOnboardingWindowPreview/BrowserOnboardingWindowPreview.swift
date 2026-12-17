@@ -277,7 +277,7 @@ private enum BrowserOnboardingPreviewSpaceCache {
         }
         let seed = SessionState.Seed.showcase.spaces[0]
         let symbols = ["briefcase.fill", "book.fill", "leaf.fill"]
-        let models = zip(SpaceHouse.all.dropFirst(), symbols).map { house, symbol in
+        let models = zip(SpaceHouse.all.filter(\.isOffered).dropFirst(), symbols).map { house, symbol in
             let look = companionLook?.applying(to: house.look) ?? house.look
             return SpaceModel.detached(seed.wearing(look, symbol: symbol, name: String(localized: house.title)))
         }

@@ -22,11 +22,11 @@ public sealed partial class SpaceColorTests {
         RuleTally looks = new("palette-on-house looks"), paint = new("palette-on-house paint"),
             worn = new("palette-on-house worn checks");
         var rows = Rows("paletteOnHouse");
-        Assert.Equal(SpacePalette.All.Count * SpaceHouse.All.Count, rows.Count);
+        Assert.Equal(SpacePalette.All.Count * GoldenLooks.Houses.Count, rows.Count);
         StandaloneAnswers answers = new();
         foreach (var row in rows.Select(item => item!.AsArray())) {
             var palette = SpacePalette.All[row[0]!.GetValue<int>()];
-            var house = SpaceHouse.All[row[1]!.GetValue<int>()];
+            var house = GoldenLooks.Houses[row[1]!.GetValue<int>()];
             var applied = answers.Query(new EditedLook(house.Look, new PaletteEdit(palette)));
             var rendered = answers.Query(new LookPaint(applied));
             string where = $"{palette.Name} on {house.Name}";
@@ -49,7 +49,7 @@ public sealed partial class SpaceColorTests {
                 .Where(pair => pair.candidate.IsWorn(applied)).Select(pair => pair.index)];
             worn.Case().Same(string.Join(",", expectedPalettes), string.Join(",", actualPalettes), $"{where} worn palettes");
             int[] expectedHouses = Integers(row[12]!);
-            int[] actualHouses = [.. SpaceHouse.All.Select((candidate, index) => (candidate, index))
+            int[] actualHouses = [.. GoldenLooks.Houses.Select((candidate, index) => (candidate, index))
                 .Where(pair => pair.candidate.IsWorn(applied)).Select(pair => pair.index)];
             worn.Same(string.Join(",", expectedHouses), string.Join(",", actualHouses), $"{where} worn houses");
         }
@@ -179,8 +179,9 @@ public sealed partial class SpaceColorTests {
         var first = answers.Query(new LookTiles());
         var second = answers.Query(new LookTiles());
         Assert.Same(first, second);
-        Assert.Equal(SpaceHouse.All.Count, first.Houses.Count);
-        foreach (var (house, tile) in SpaceHouse.All.Zip(first.Houses)) {
+        SpaceHouse[] offered = [.. SpaceHouse.All.Where(house => house.IsOffered)];
+        Assert.Equal(offered.Length, first.Houses.Count);
+        foreach (var (house, tile) in offered.Zip(first.Houses)) {
             Assert.Equal(house, tile.House);
             Assert.Equal(EncodedPaint(house.Look.Paint()), EncodedPaint(tile.Paint));
         }
@@ -247,7 +248,7 @@ public sealed partial class SpaceColorTests {
     [Fact]
     public void ShuffleProducesValidNormalizedCrestsAcrossSeedsAndHouses() {
         StandaloneAnswers answers = new();
-        foreach (var house in SpaceHouse.All) {
+        foreach (var house in GoldenLooks.Houses) {
             for (int seed = 0; seed < 1_000; seed++) {
                 var edit = new ShuffleEdit(seed);
                 var shuffled = answers.Query(new EditedLook(house.Look, edit));

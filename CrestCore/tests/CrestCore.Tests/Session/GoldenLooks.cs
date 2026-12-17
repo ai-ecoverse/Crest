@@ -12,6 +12,10 @@ namespace CrestCore.Tests.Session;
 internal sealed class GoldenLooks {
     #region Variables
 
+    /// The houses the goldens are worked out for: every house but the Ice
+    /// Cream Parlor, the fork's own, which isn't in the Mac's goldens.
+    internal static IReadOnlyList<SpaceHouse> Houses { get; } = [.. SpaceHouse.All.Where(house => house != SpaceHouse.Parlor)];
+
     /// Each look with the house and variant it was built from, houses within variants.
     internal IReadOnlyList<(string Name, SpaceBranding Look)> Looks { get; }
 
@@ -22,7 +26,7 @@ internal sealed class GoldenLooks {
     internal GoldenLooks(JsonNode recipe) {
         ArgumentNullException.ThrowIfNull(recipe);
         var variants = recipe["looks"]!["variants"]!.AsArray();
-        Looks = [.. variants.SelectMany(variant => SpaceHouse.All.Select((house, index) =>
+        Looks = [.. variants.SelectMany(variant => GoldenLooks.Houses.Select((house, index) =>
             ($"{house.Name}, {variant!["name"]!.GetValue<string>()}", Applying(variant!, house.Look, index))))];
     }
 

@@ -47672,6 +47672,7 @@ struct SpaceHouse: Hashable, Sendable {
     var style: SpaceHouseStyle { facts.style }
     var look: SpaceBranding { facts.look }
     var appIconName: String? { facts.appIconName }
+    var isOffered: Bool { facts.isOffered }
     private let facts: Facts
 
     private init(
@@ -47680,14 +47681,95 @@ struct SpaceHouse: Hashable, Sendable {
         title: LocalizedStringResource,
         style: SpaceHouseStyle,
         look: SpaceBranding,
-        appIconName: String?
+        appIconName: String?,
+        isOffered: Bool
     ) {
         self.tag = tag
-        facts = Facts(name: name, title: title, style: style, look: look, appIconName: appIconName)
+        facts = Facts(
+            name: name,
+            title: title,
+            style: style,
+            look: look,
+            appIconName: appIconName,
+            isOffered: isOffered
+        )
     }
 
-    static let crest = SpaceHouse(
+    static let parlor = SpaceHouse(
         tag: 0,
+        name: "parlor",
+        title: LocalizedStringResource("Ice Cream Parlor"),
+        style: SpaceHouseStyle.simple,
+        look: SpaceBranding(
+            colors: ColorPalette(
+                colors: [
+                    BrandColor(red: 0.102, green: 0.102, blue: 0.102, alpha: 1),
+                    BrandColor(red: 0.2, green: 0.902, blue: 0.627, alpha: 1),
+                    BrandColor(red: 0.949, green: 0.541, blue: 0.667, alpha: 1)
+                ]
+            ),
+            bannerPattern: SpaceBannerPattern.solid,
+            bannerStrength: 1,
+            readabilityFade: 0.45,
+            keepsControlsReadable: true,
+            themeMode: SpaceThemeMode.banner,
+            gradientAngle: 0,
+            textureStrength: 0,
+            iconStyle: SpaceIconStyle.layeredCrest,
+            symbolColor: nil,
+            crest: SpaceCrest(
+                backplate: CrestBackplate.circle,
+                fieldDivision: CrestFieldDivision.plain,
+                ordinary: CrestOrdinary.none,
+                trim: CrestTrim.none,
+                symbol: CrestSymbol.brightStar,
+                chargeLayout: CrestChargeLayout.single,
+                backplateColorIndex: 2,
+                secondaryFieldColorIndex: 0,
+                ordinaryColorIndex: 1,
+                trimColorIndex: 1,
+                symbolColorIndex: 1,
+                startingPresetID: nil,
+                edgeColorIndex: 0,
+                palette: nil,
+                charge: CrestCharge(kind: CrestChargeKind.emoji, symbol: nil, text: "🍦", style: nil),
+                plateScale: 1,
+                edgeWidth: 0,
+                divisionCount: 4,
+                finish: CrestFinish.flat,
+                ordinaryWidth: 1,
+                trimWeight: 0.75,
+                trimDetail: 12,
+                chargeScale: 1.21,
+                chargeOffset: 0,
+                chargeWeight: CrestChargeWeight.bold,
+                sheenAngle: 45,
+                sealTeeth: 12,
+                showsOutline: false,
+                depth: CrestDepth.figure,
+                paletteGradients: nil
+            ),
+            renderingVersion: 6,
+            folderColorIntensity: 0,
+            textColorMode: SpaceTextColorMode.automatic,
+            hasCustomAppearance: false,
+            gradientKind: nil,
+            symbolGradient: nil,
+            colorGradients: PaletteGradients(
+                slots: [
+                    BrandGradient(
+                        colors: ColorPalette(colors: [BrandColor(red: 0.478, green: 0.169, blue: 0.302, alpha: 1)]),
+                        kind: nil,
+                        angle: 75
+                    )
+                ]
+            )
+        ),
+        appIconName: nil,
+        isOffered: true
+    )
+    static let crest = SpaceHouse(
+        tag: 1,
         name: "crest",
         title: LocalizedStringResource("Crest"),
         style: SpaceHouseStyle.simple,
@@ -47761,10 +47843,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: nil
+        appIconName: nil,
+        isOffered: false
     )
     static let moon = SpaceHouse(
-        tag: 1,
+        tag: 2,
         name: "moon",
         title: LocalizedStringResource("Moon"),
         style: SpaceHouseStyle.simple,
@@ -47833,10 +47916,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: nil
+        appIconName: nil,
+        isOffered: true
     )
     static let summit = SpaceHouse(
-        tag: 2,
+        tag: 3,
         name: "summit",
         title: LocalizedStringResource("Summit"),
         style: SpaceHouseStyle.simple,
@@ -47905,10 +47989,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: nil
+        appIconName: nil,
+        isOffered: true
     )
     static let lens = SpaceHouse(
-        tag: 3,
+        tag: 4,
         name: "lens",
         title: LocalizedStringResource("Lens"),
         style: SpaceHouseStyle.simple,
@@ -47977,10 +48062,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: nil
+        appIconName: nil,
+        isOffered: true
     )
     static let spark = SpaceHouse(
-        tag: 4,
+        tag: 5,
         name: "spark",
         title: LocalizedStringResource("Spark"),
         style: SpaceHouseStyle.simple,
@@ -48049,10 +48135,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: nil
+        appIconName: nil,
+        isOffered: true
     )
     static let grove = SpaceHouse(
-        tag: 5,
+        tag: 6,
         name: "grove",
         title: LocalizedStringResource("Grove"),
         style: SpaceHouseStyle.simple,
@@ -48121,10 +48208,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: nil
+        appIconName: nil,
+        isOffered: true
     )
     static let winter = SpaceHouse(
-        tag: 6,
+        tag: 7,
         name: "winter",
         title: LocalizedStringResource("Winter"),
         style: SpaceHouseStyle.heraldic,
@@ -48185,10 +48273,11 @@ struct SpaceHouse: Hashable, Sendable {
             symbolGradient: nil,
             colorGradients: nil
         ),
-        appIconName: "CrestWinter"
+        appIconName: "CrestWinter",
+        isOffered: true
     )
     static let lion = SpaceHouse(
-        tag: 7,
+        tag: 8,
         name: "lion",
         title: LocalizedStringResource("Lion"),
         style: SpaceHouseStyle.heraldic,
@@ -48262,10 +48351,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: "CrestLion"
+        appIconName: "CrestLion",
+        isOffered: true
     )
     static let storm = SpaceHouse(
-        tag: 8,
+        tag: 9,
         name: "storm",
         title: LocalizedStringResource("Storm"),
         style: SpaceHouseStyle.heraldic,
@@ -48334,10 +48424,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: "CrestStorm"
+        appIconName: "CrestStorm",
+        isOffered: true
     )
     static let dragon = SpaceHouse(
-        tag: 9,
+        tag: 10,
         name: "dragon",
         title: LocalizedStringResource("Dragon"),
         style: SpaceHouseStyle.heraldic,
@@ -48411,10 +48502,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: "CrestDragon"
+        appIconName: "CrestDragon",
+        isOffered: true
     )
     static let meadow = SpaceHouse(
-        tag: 10,
+        tag: 11,
         name: "meadow",
         title: LocalizedStringResource("Meadow"),
         style: SpaceHouseStyle.heraldic,
@@ -48483,10 +48575,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: "CrestMeadow"
+        appIconName: "CrestMeadow",
+        isOffered: true
     )
     static let iron = SpaceHouse(
-        tag: 11,
+        tag: 12,
         name: "iron",
         title: LocalizedStringResource("Iron"),
         style: SpaceHouseStyle.heraldic,
@@ -48560,10 +48653,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: "CrestIron"
+        appIconName: "CrestIron",
+        isOffered: true
     )
     static let river = SpaceHouse(
-        tag: 12,
+        tag: 13,
         name: "river",
         title: LocalizedStringResource("River"),
         style: SpaceHouseStyle.heraldic,
@@ -48632,10 +48726,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: "CrestRiver"
+        appIconName: "CrestRiver",
+        isOffered: true
     )
     static let sun = SpaceHouse(
-        tag: 13,
+        tag: 14,
         name: "sun",
         title: LocalizedStringResource("Sun"),
         style: SpaceHouseStyle.heraldic,
@@ -48709,10 +48804,11 @@ struct SpaceHouse: Hashable, Sendable {
                 ]
             )
         ),
-        appIconName: "CrestSun"
+        appIconName: "CrestSun",
+        isOffered: true
     )
     static let vigil = SpaceHouse(
-        tag: 14,
+        tag: 15,
         name: "vigil",
         title: LocalizedStringResource("Vigil"),
         style: SpaceHouseStyle.heraldic,
@@ -48773,10 +48869,12 @@ struct SpaceHouse: Hashable, Sendable {
             symbolGradient: nil,
             colorGradients: nil
         ),
-        appIconName: "CrestVigil"
+        appIconName: "CrestVigil",
+        isOffered: true
     )
 
     static let all: [SpaceHouse] = [
+        parlor,
         crest,
         moon,
         summit,
@@ -48812,19 +48910,22 @@ struct SpaceHouse: Hashable, Sendable {
         let style: SpaceHouseStyle
         let look: SpaceBranding
         let appIconName: String?
+        let isOffered: Bool
 
         init(
             name: String,
             title: LocalizedStringResource,
             style: SpaceHouseStyle,
             look: SpaceBranding,
-            appIconName: String?
+            appIconName: String?,
+            isOffered: Bool
         ) {
             self.name = name
             self.title = title
             self.style = style
             self.look = look
             self.appIconName = appIconName
+            self.isOffered = isOffered
         }
     }
 }

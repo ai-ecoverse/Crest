@@ -27,7 +27,7 @@ struct BrowserSpaceTemplatePicker: View {
                         columns: [GridItem(.adaptive(minimum: 80), spacing: CrestSpacing.small)],
                         spacing: CrestSpacing.small
                     ) {
-                        ForEach(SpaceHouse.all.filter { $0.style == style }, id: \.self) { house in
+                        ForEach(SpaceHouse.all.filter { $0.isOffered && $0.style == style }, id: \.self) { house in
                             template(house)
                         }
                     }
