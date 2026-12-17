@@ -10498,6 +10498,7 @@
 		BCC3601CAA42AB7035ABA39C /* BrowserMacDownloadTrayLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B793BDB48F6087A01081932C /* BrowserMacDownloadTrayLayer.swift */; };
 		BCC575B16595826E5B9C0F42 /* BrowserPageScriptletSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262687E25B42B6F3D84B7DA2 /* BrowserPageScriptletSession.swift */; };
 		BCCB4A9B97EE2A16D6FFB1B3 /* MobileBrowserRootModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 399744ECA74852B86A2AF5C1 /* MobileBrowserRootModels.swift */; };
+		BCE01AD850838DC787BFF655 /* SliccySharingAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7413BD21156924F42A3535D /* SliccySharingAuthorization.swift */; };
 		BCE3EBFFD584CB6A3CB1BF58 /* MobileCompactBrowserSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0384446841CEA9258CBB15D8 /* MobileCompactBrowserSurface.swift */; };
 		BCE5484279DFA7F6036EF750 /* BrowserSplitCardLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAEE85BBA2A433E8979E428F /* BrowserSplitCardLift.swift */; };
 		BCE60052C7E0748BC78287B8 /* TypeInPage+WebKitEnginePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E4B0D34BDA287F057F36A3 /* TypeInPage+WebKitEnginePages.swift */; };
@@ -17270,6 +17271,7 @@
 		F71D37E3F9BA82EC84996D74 /* CrestStorm.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = CrestStorm.icon; sourceTree = "<group>"; };
 		F73745358EF99A270C22E430 /* BrowserCurrentTabsDivider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserCurrentTabsDivider.swift; sourceTree = "<group>"; };
 		F73FB4E96929FB53E3139AA8 /* PlatformPage+SitePermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlatformPage+SitePermissions.swift"; sourceTree = "<group>"; };
+		F7413BD21156924F42A3535D /* SliccySharingAuthorization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SliccySharingAuthorization.swift; sourceTree = "<group>"; };
 		F7552C54892D94A24206013C /* CloudSyncEngine+CKSyncEngineDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CloudSyncEngine+CKSyncEngineDelegate.swift"; sourceTree = "<group>"; };
 		F7623571895426ACE6163FB7 /* BrowserCredentialSavePort.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserCredentialSavePort.swift; sourceTree = "<group>"; };
 		F7736102BD25CE1B344C5A5B /* CrestCore+Credentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CrestCore+Credentials.swift"; sourceTree = "<group>"; };
@@ -19824,6 +19826,7 @@
 				BAAFB6FD33F339E498629FB5 /* SliccySendToMacMenu.swift */,
 				ACEB649400C04861769D94FC /* SliccySharedTabCodec.swift */,
 				67224458822BDB4FF9AFB269 /* SliccySharedTabDatabase.swift */,
+				F7413BD21156924F42A3535D /* SliccySharingAuthorization.swift */,
 				8017FC2C6C820565495C533F /* SliccyStartPageMacTabs.swift */,
 				9D362C5C3DC999F5DFB342F2 /* SliccyTabSharing.swift */,
 			);
@@ -32950,6 +32953,7 @@
 				B2E9CB1F59A8CD764DD9190F /* SliccySendToMacMenu.swift in Sources */,
 				22CFE9BE2B0E181916D29D2B /* SliccySharedTabCodec.swift in Sources */,
 				FCAF9A15A2EC34A9E61AE8BB /* SliccySharedTabDatabase.swift in Sources */,
+				BCE01AD850838DC787BFF655 /* SliccySharingAuthorization.swift in Sources */,
 				7A421A35AEF66C00D3B9F114 /* SliccyStartPageMacTabs.swift in Sources */,
 				84F89036278B8024AA214FE1 /* SliccyTabSharing.swift in Sources */,
 				3F2A045DD065B0970DF51A32 /* SpaceBackdropBlend.swift in Sources */,

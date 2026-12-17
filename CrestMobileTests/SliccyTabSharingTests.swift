@@ -20,8 +20,8 @@
         func testSyncTurnedOffTransfersNoTabsAndRemovesThisDevicesRecord() async throws {
             let database = SliccyMemoryTabDatabase()
             let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
-            var allowed = false
-            sharing.attach(browser: makeBrowser(), database: database, isAllowed: { allowed })
+            var allowed = SliccySharingAuthorization.off
+            sharing.attach(browser: makeBrowser(), database: database, authorization: { allowed })
 
             await sharing.sync()
             let sent = await sharing.send(URL(string: "https://example.com/")!, title: "", to: Self.mac)
@@ -31,21 +31,70 @@
             XCTAssertTrue(database.asked.isEmpty, "nothing is fetched while sync is off")
             XCTAssertEqual(database.deletes.map(\.recordName), ["device:\(Self.pad)"])
 
-            allowed = true
+            allowed = .allowed
             await sharing.sync()
             XCTAssertEqual(database.saves.map(\.recordID.recordName), ["device:\(Self.pad)"])
 
-            allowed = false
+            allowed = .off
             await sharing.sync()
             XCTAssertNil(database.records["device:\(Self.pad)"])
             XCTAssertTrue(sharing.devices.isEmpty)
+        }
+
+        func testAPendingAccountDecisionTransfersNothingAndForgetsTheLastAccount() async throws {
+            let database = SliccyMemoryTabDatabase()
+            let mac = try SliccySharedTabCodec.deviceRecord(
+                device: Self.mac, platform: "mac", modifiedAt: Date(),
+                payload: .init(
+                    name: "Mac",
+                    groups: [
+                        .init(
+                            id: "i", name: "seven",
+                            tabs: [.init(id: "t", url: "https://e.test/", title: "", active: nil)])
+                    ]))
+            database.records[mac.recordID.recordName] = mac
+            let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
+            var allowed = SliccySharingAuthorization.allowed
+            sharing.attach(browser: makeBrowser(), database: database, authorization: { allowed })
+            await sharing.sync()
+            XCTAssertEqual(sharing.macs.map(\.id), [Self.mac])
+
+            // The account changed and the person hasn't settled it: nothing is
+            // read from or written to the new account, not even a deletion.
+            sharing.accountDidChange()
+            allowed = .paused
+            let asked = database.asked.count
+            let saved = database.saves.count
+            await sharing.sync()
+            let sent = await sharing.send(URL(string: "https://example.com/")!, title: "", to: Self.mac)
+            XCTAssertFalse(sent)
+            XCTAssertEqual(database.asked.count, asked)
+            XCTAssertEqual(database.saves.count, saved)
+            XCTAssertTrue(database.deletes.isEmpty)
+            XCTAssertTrue(sharing.devices.isEmpty, "the last account's devices are forgotten")
+
+            // Once the core syncs with the account, sharing reads its zone from the start.
+            allowed = .allowed
+            await sharing.sync()
+            XCTAssertNil(database.asked.last ?? nil, "the last account's change token is dropped")
+            XCTAssertEqual(database.saves.count, saved + 1, "this device publishes to the account afresh")
+        }
+
+        func testSharingFollowsTheCoresSyncWithTheCurrentAccount() async throws {
+            let core = CrestCore()
+            let cloudSync = BrowserCloudSyncController(
+                core: core, configuration: nil, remoteService: nil, transportFactory: nil)
+            // A device that can't reach iCloud never syncs with an account.
+            XCTAssertNotEqual(SliccySharingAuthorization.of(cloudSync, core: core), .allowed)
+            cloudSync.isEnabled = false
+            XCTAssertEqual(SliccySharingAuthorization.of(cloudSync, core: core), .off)
         }
 
         func testOnlyUnlockedSpacesAreShared() async throws {
             let database = SliccyMemoryTabDatabase()
             let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
             sharing.attach(
-                browser: makeBrowser(locked: true), database: database, isAllowed: { true })
+                browser: makeBrowser(locked: true), database: database, authorization: { .allowed })
 
             await sharing.sync()
 
@@ -69,7 +118,7 @@
 
             // Every Space is locked, so no Space can take it: it stays for later.
             sharing.attach(
-                browser: makeBrowser(locked: true, onlyLocked: true), database: database, isAllowed: { true })
+                browser: makeBrowser(locked: true, onlyLocked: true), database: database, authorization: { .allowed })
             await sharing.sync()
             await sharing.sync()
             XCTAssertNotNil(database.records[request.recordID.recordName])
@@ -87,7 +136,7 @@
         func testAPageThatFailedIsReadAgain() async throws {
             let database = SliccyMemoryTabDatabase()
             let sharing = SliccyTabSharing(deviceID: Self.pad, deviceName: "iPad")
-            sharing.attach(browser: makeBrowser(), database: database, isAllowed: { true })
+            sharing.attach(browser: makeBrowser(), database: database, authorization: { .allowed })
             database.failsNextPage = true
 
             await sharing.sync()

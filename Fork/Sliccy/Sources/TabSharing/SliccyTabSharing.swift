@@ -9,9 +9,9 @@
     /// the web tabs of every Space nobody locked, with addresses Super Copy
     /// cleaned, shows the tabs Sliccy shares from the SLICC instances on each
     /// Mac, and opens the tabs another device sends here. It runs only while
-    /// the app is in front and the person keeps "Sync with iCloud" on, and reads
-    /// and writes only the `SliccyTabs` zone, never the records Crest syncs
-    /// Spaces through.
+    /// the app is in front and the core syncs with the iCloud account signed in
+    /// (`SliccySharingAuthorization`), and reads and writes only the
+    /// `SliccyTabs` zone, never the records Crest syncs Spaces through.
     @MainActor
     @Observable
     final class SliccyTabSharing {
@@ -40,8 +40,9 @@
         /// sent here opens in.
         @ObservationIgnored private weak var activeWindow: BrowserStore?
         @ObservationIgnored private var database: (any SliccySharedTabDatabase)?
-        /// Whether the person lets this device sync with iCloud.
-        @ObservationIgnored private var isAllowed: () -> Bool = { false }
+        /// What the core's iCloud sync allows now.
+        @ObservationIgnored private var authorization: () -> SliccySharingAuthorization = { .paused }
+        @ObservationIgnored private var accountObservation: (any NSObjectProtocol)?
         @ObservationIgnored private var token: Data?
         @ObservationIgnored private var known: [String: SliccySharedDevice] = [:]
         /// Tabs sent here that haven't opened yet, which every sync tries again.
@@ -87,10 +88,18 @@
             guard loop == nil, !BrowserLaunchEnvironment.current.requiresIsolation,
                 let container = cloudSync.containerIdentifier
             else { return }
+            let core = browser.core
             attach(
                 browser: browser, database: SliccyCloudKitTabDatabase(containerIdentifier: container),
-                isAllowed: { [weak cloudSync] in cloudSync?.isEnabled ?? false })
+                authorization: { [weak cloudSync] in cloudSync.map { .of($0, core: core) } ?? .paused })
             followSyncPreference()
+            // What this device knows of one account's zone means nothing in
+            // another's, so it goes the moment the account changes.
+            accountObservation = NotificationCenter.default.addObserver(
+                forName: .CKAccountChanged, object: nil, queue: nil
+            ) { [weak self] _ in
+                Task { @MainActor in self?.accountDidChange() }
+            }
             loop = Task { [weak self] in
                 while !Task.isCancelled {
                     guard let self else { return }
@@ -100,14 +109,22 @@
             }
         }
 
-        /// Shares over `browser`'s Spaces through `database` while `isAllowed`
-        /// answers true, without syncing on its own.
+        /// Shares over `browser`'s Spaces through `database` as `authorization`
+        /// allows, without syncing on its own.
         func attach(
-            browser: BrowserStore, database: any SliccySharedTabDatabase, isAllowed: @escaping () -> Bool
+            browser: BrowserStore, database: any SliccySharedTabDatabase,
+            authorization: @escaping () -> SliccySharingAuthorization
         ) {
             self.browser = browser
             self.database = database
-            self.isAllowed = isAllowed
+            self.authorization = authorization
+        }
+
+        /// The iCloud account changed: everything known of the last one's zone
+        /// goes, and sharing waits until the core syncs with the new one.
+        func accountDidChange() {
+            forgetAccount()
+            isWithdrawn = false
         }
 
         /// Syncs when the app comes to the front, and publishes once more as it
@@ -123,11 +140,12 @@
             activeWindow = window
         }
 
-        /// Syncs again whenever the person turns "Sync with iCloud" on or off,
-        /// so turning it off takes this device's tabs out of iCloud at once.
+        /// Syncs again whenever what the core's sync allows changes, so turning
+        /// Sync with iCloud off takes this device's tabs out of iCloud at once,
+        /// and settling an account change shares again without waiting.
         private func followSyncPreference() {
             withObservationTracking {
-                _ = isAllowed()
+                _ = authorization()
             } onChange: { [weak self] in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
@@ -141,8 +159,10 @@
             guard !isSyncing, let database else { return }
             isSyncing = true
             defer { isSyncing = false }
-            guard isAllowed() else {
-                await withdraw(from: database)
+            let allowed = authorization()
+            guard allowed.sharesTabs else {
+                forgetAccount()
+                if allowed.withdrawsRecord { await withdraw(from: database) }
                 return
             }
             isWithdrawn = false
@@ -155,11 +175,6 @@
         /// iCloud: its record is deleted, once each launch, and what other
         /// devices shared is forgotten.
         private func withdraw(from database: any SliccySharedTabDatabase) async {
-            known = [:]
-            devices = []
-            pending = [:]
-            token = nil
-            published = nil
             guard !isWithdrawn else { return }
             do {
                 try await database.delete(SliccySharedTabCodec.deviceRecordID(deviceID))
@@ -169,12 +184,26 @@
             }
         }
 
+        /// Drops what this device learned from or wrote to the account's zone:
+        /// the change token, other devices' tabs, the tabs sent here, and what
+        /// it last published, so the next account starts from nothing.
+        private func forgetAccount() {
+            token = nil
+            known = [:]
+            devices = []
+            pending = [:]
+            delivered = []
+            unacknowledged = []
+            published = nil
+        }
+
         // MARK: - Actions - Sending
 
         /// Asks `device` to open `url`, in `group` there when given.
         @discardableResult
         func send(_ url: URL, title: String, to device: String, group: String? = nil) async -> Bool {
-            guard let database, isAllowed(), let address = SliccySharedTabCodec.webAddress(url.absoluteString),
+            guard let database, authorization().sharesTabs,
+                let address = SliccySharedTabCodec.webAddress(url.absoluteString),
                 let target = SliccySharedTabCodec.identity(device), target != deviceID
             else { return false }
             let request = SliccySharedTabRequest(

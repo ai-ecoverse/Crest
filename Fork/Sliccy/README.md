@@ -63,8 +63,13 @@ beside `CrestPrivate`, where Crest syncs Spaces. Crest's sync engine reads only
 its own zone, and the tab sharing reads and writes only `SliccyTabs`.
 Sliccy's `docs/TAB-SYNC.md` describes the records both apps read and write.
 
-- Tab sharing follows Settings' "Sync with iCloud": while it is off, nothing
-  is fetched, published or sent, and this device's record is deleted.
+- Tab sharing follows Crest's iCloud sync (`SliccySharingAuthorization`).
+  While Settings' "Sync with iCloud" is off, nothing is fetched, published or
+  sent, and this device's record is deleted. While sync is on but can't run
+  with the current account (the account is changing or unavailable, or the
+  person hasn't chosen which copy to keep), nothing is read or written at all.
+  An account change drops the change token, other devices' tabs and the tabs
+  sent here, so the next account starts from nothing.
 - Each device publishes one `SliccyDevice` record with its tabs. Sliccy lists the
   tabs of its live SLICC instances, one group each. This app lists the web tabs of
   every Space that isn't locked, one group each, with the addresses Super Copy
