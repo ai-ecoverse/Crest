@@ -46896,9 +46896,9 @@ struct SpaceAccent: Hashable, Sendable {
         house: SpaceBranding(
             colors: ColorPalette(
                 colors: [
-                    BrandColor(red: 0.09, green: 0.133, blue: 0.22, alpha: 1),
-                    BrandColor(red: 0.949, green: 0.757, blue: 0.306, alpha: 1),
-                    BrandColor(red: 0.914, green: 0.376, blue: 0.294, alpha: 1)
+                    BrandColor(red: 0.102, green: 0.102, blue: 0.102, alpha: 1),
+                    BrandColor(red: 0.2, green: 0.902, blue: 0.627, alpha: 1),
+                    BrandColor(red: 0.949, green: 0.541, blue: 0.667, alpha: 1)
                 ]
             ),
             bannerPattern: SpaceBannerPattern.solid,
@@ -46911,7 +46911,7 @@ struct SpaceAccent: Hashable, Sendable {
             iconStyle: SpaceIconStyle.layeredCrest,
             symbolColor: nil,
             crest: SpaceCrest(
-                backplate: CrestBackplate.softShield,
+                backplate: CrestBackplate.circle,
                 fieldDivision: CrestFieldDivision.plain,
                 ordinary: CrestOrdinary.none,
                 trim: CrestTrim.none,
@@ -46925,7 +46925,7 @@ struct SpaceAccent: Hashable, Sendable {
                 startingPresetID: nil,
                 edgeColorIndex: 0,
                 palette: nil,
-                charge: nil,
+                charge: CrestCharge(kind: CrestChargeKind.emoji, symbol: nil, text: "🍦", style: nil),
                 plateScale: 1,
                 edgeWidth: 0,
                 divisionCount: 4,
@@ -46951,12 +46951,7 @@ struct SpaceAccent: Hashable, Sendable {
             colorGradients: PaletteGradients(
                 slots: [
                     BrandGradient(
-                        colors: ColorPalette(
-                            colors: [
-                                BrandColor(red: 0.18, green: 0.294, blue: 0.408, alpha: 1),
-                                BrandColor(red: 0.353, green: 0.608, blue: 0.784, alpha: 1)
-                            ]
-                        ),
+                        colors: ColorPalette(colors: [BrandColor(red: 0.478, green: 0.169, blue: 0.302, alpha: 1)]),
                         kind: nil,
                         angle: 75
                     )
