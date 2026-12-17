@@ -36,11 +36,12 @@ Grotesk, and the cone from SLICC's logos.
   Settings and the Start Page draw it), `SliccyMark` (the cone) and
   `SliccyAccent`, the app's tint.
 - `Resources/` holds Space Grotesk, under the SIL Open Font License.
-- `Sources/` holds stand-ins for seven upstream files: the palette, the theme,
+- `Sources/` holds stand-ins for eight upstream files: the palette, the theme,
   the display face, the mark, the app icon, the app icon picker, which the
   build hides since there are no alternate icons, and the product identity,
   which names the app Sliccy Browser in About but keeps Crest's names for its
-  folders and keychain entries. Each keeps its upstream
+  folders and keychain entries, and setup's page on bringing tabs in from a
+  Mac. Each keeps its upstream
   type's name and members, so the rest of the app reads it unchanged.
   They compile only under the `SLICCY` condition `Sliccy.xcconfig` sets,
   and the xcconfig leaves the upstream files out with
@@ -52,6 +53,51 @@ Grotesk, and the cone from SLICC's logos.
   app and the share extension, naming the app Sliccy Browser wherever a string
   of the catalog names Crest. Strings where Crest is a Space's emblem, such as
   Crest Studio or the Crest template, keep the word.
+
+## Tabs on the Mac
+
+Sliccy Browser has no Mac app of its own. Sliccy, ai-ecoverse's Mac app for SLICC
+(`ai-ecoverse/sliccy-app`, `ai.sliccy.mac`), joins this app's iCloud container
+and shares tabs with it through a zone of their own, `SliccyTabs`. That zone sits
+beside `CrestPrivate`, where Crest syncs Spaces. Crest's sync engine reads only
+its own zone, and the tab sharing reads and writes only `SliccyTabs`.
+Sliccy's `docs/TAB-SYNC.md` describes the records both apps read and write.
+
+- Tab sharing follows Crest's iCloud sync (`SliccySharingAuthorization`).
+  While Settings' "Sync with iCloud" is off, nothing is fetched, published or
+  sent, and this device's record is deleted. While sync is on but can't run
+  with the current account (the account is changing or unavailable, or the
+  person hasn't chosen which copy to keep), nothing is read or written at all,
+  and other devices' tabs stop showing. A sync checks this again after every
+  call to iCloud and stops there when it changed; a sync asked for meanwhile
+  runs once it ends. An account change drops everything known of the zone,
+  including which tabs sent here already opened, and a fetch that started
+  under the old account keeps nothing it read. A pause within the account keeps
+  that memory, so a tab that opened never opens again.
+- Each device publishes one `SliccyDevice` record with its tabs. Sliccy lists the
+  tabs of its live SLICC instances, one group each. This app lists the web tabs of
+  every Space that isn't locked, one group each, with the addresses Super Copy
+  cleans.
+- The Start Page offers the Mac's tabs once a Mac shares some. A tab opens in the
+  Space shown, and Open All opens an instance's tabs at once.
+- A tab's menu sends it to a Mac as a `SliccyTabRequest`. Tabs a Mac sends here
+  open behind the tab shown in the window in front: in the Space the Mac named,
+  else the one shown, else the first, whichever isn't locked. A request is
+  deleted only once its tab opened; until then every sync tries again.
+- `Sources/TabSharing` holds the sharing, under the `SLICCY` condition. It
+  fetches when the app comes to the front and every 30 seconds while it is there,
+  without a second sync engine beside Crest's. A page of changes that failed is
+  read again, since its token isn't kept. Four upstream files call into it,
+  each under `#if SLICCY`: the app's launch and phase changes
+  (`CrestMobileApp.swift`), the window in front (`MobileBrowserWindowScene.swift`),
+  the Start Page (`BrowserStartPageStack.swift`) and a tab's menu
+  (`BrowserTabOrganizationMenuContent.swift`).
+- `CrestMobileTests/SliccyTabSharingTests.swift` tests it, also under
+  `SLICCY`. Run it on the Simulator with the xcconfig, which gives only the app
+  and its share extension the generated Info.plist and entitlements:
+  `xcodebuild -project Crest.xcodeproj -scheme CrestMobile -xcconfig Fork/Sliccy/Sliccy.xcconfig -destination 'platform=iOS Simulator,name=<device>' CODE_SIGNING_ALLOWED=NO -only-testing:CrestMobileTests/SliccyTabSharingTests test`.
+- Setup's page on bringing tabs in stands in for upstream's, which names Crest on
+  the Mac, and names Sliccy on the Mac instead.
 
 ## Building
 
@@ -121,6 +167,3 @@ after a year. Each profile covers iOS and visionOS alike.
   as the sender of a page's alerts, keep it, since the word alone also names
   the emblem.
 - The feedback link, which points at Crest's community.
-- Setup's steps that bring tabs in from a Mac name Sliccy Browser on the Mac,
-  which doesn't exist; Crest on a Mac syncs through Crest's iCloud container,
-  which this build can't read.

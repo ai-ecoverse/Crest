@@ -67,6 +67,8 @@ REPLACED = {
         "d4862cf7ad784fea45497cc71ef49c32ebff0d4bb096febd8c0587cb977b6cd4",
     "CrestShared/Application/ProductIdentity.swift":
         "a43c812be3c974a4959527b45a80bf2fbe43fb018f0526c5c8291c2e6710f5ad",
+    "CrestMobile/Features/Onboarding/MobileSetupView/Components/MobileSetupBringPage.swift":
+        "927cb05db6f6183ece5f268370ae7fbfacd59ed049409c491896000712b7d55f",
 }
 
 

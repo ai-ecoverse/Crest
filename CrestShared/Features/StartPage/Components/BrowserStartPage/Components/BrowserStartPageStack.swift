@@ -21,6 +21,10 @@ struct BrowserStartPageStack: View {
                 .environment(
                     \.colorScheme,
                     CrestSurfaceTone.shownScheme(over: page.headerColorScheme ?? colorScheme, window: colorScheme))
+            #if SLICCY
+                // Sliccy Browser's way to the tabs Sliccy shares from the Mac.
+                SliccyStartPageMacTabs(browser: page.browser)
+            #endif
         }
         .padding(page.layout.padding)
         .frame(maxWidth: page.layout.maximumWidth)
