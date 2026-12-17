@@ -105,6 +105,8 @@ final class MobileBrowserWindowSceneModel {
 
     // MARK: - Actions - Window
 
+    /// Shows the tab setup's finish opened, SLICC, in the first Space, once
+    /// setup hands the window over.
     @discardableResult
     func presentGettingStartedAfterSetup(matching assignment: BrowserTabRuntimeAssignment) -> Bool {
         guard
@@ -113,7 +115,7 @@ final class MobileBrowserWindowSceneModel {
                 accessController: spaceAccess),
             browser.spaceModels.first?.id == space.id,
             browser.selectedTabID(in: space.id) == assignment.tabID,
-            space.shownTab(assignment.tabID)?.nativeTabContent == .gettingStarted
+            space.shownTab(assignment.tabID) != nil
         else { return false }
         pages.select()
         navigation.presentSelectedTabAfterSetup()

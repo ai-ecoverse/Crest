@@ -75,13 +75,12 @@ final class BrowserSetupLiveSession {
         copy?.store.showSetupSpace(spaceID)
     }
 
-    /// Opens the Getting Started guide on the copy's first Space, as Crest
-    /// opens once setup finishes, so the copy grows into the browser Crest
-    /// opens in its place.
-    func showGettingStarted() {
+    /// Shows SLICC on the copy's first Space, as the browser does once setup
+    /// finishes, so the copy grows into the browser that opens in its place.
+    func showSlicc() {
         guard let store = copy?.store, let first = store.spaceModels.first else { return }
         store.showSetupSpace(first.id)
-        store.openGettingStarted()
+        store.showSlicc()
     }
 
     /// Holds the copy's next change back for `changeInterval`, then gives it
