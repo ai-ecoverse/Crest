@@ -15,10 +15,12 @@
             if !browser.isPrivateBrowsing, !sharing.macs.isEmpty, let address = tab.address {
                 Menu {
                     ForEach(sharing.macs) { mac in
-                        Button(mac.name) {
+                        Button {
                             // An address leaving the app goes through Super Copy.
                             guard let cleaned = browser.core.linkToCopy(address).url else { return }
                             Task { await sharing.send(cleaned, title: tab.shownTitle, to: mac.id) }
+                        } label: {
+                            Label(mac.name, systemImage: "laptopcomputer")
                         }
                     }
                 } label: {
