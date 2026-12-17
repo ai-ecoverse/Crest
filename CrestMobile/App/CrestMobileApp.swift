@@ -26,6 +26,10 @@ struct CrestMobileApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             launch.value?.cloudSyncLifecycle.appPhaseDidChange(to: phase)
+            #if SLICCY
+                // Sliccy Browser shares its tabs with Sliccy on the Mac.
+                SliccyTabSharing.shared.appPhaseDidChange(to: phase)
+            #endif
             #if DEBUG
                 // A debug build stays awake in front, so Web Inspector keeps
                 // its pages while someone reads them from a Mac.
@@ -247,6 +251,9 @@ private final class BrowserMobileApplication {
         .task {
             self.browser.family.configureSpaceDataCleanup(self.pageStoreRegistry, from: self.browser)
             self.filterLists.start()
+            #if SLICCY
+                SliccyTabSharing.shared.start(browser: self.browser)
+            #endif
             await self.cloudSync.start()
         }
     }

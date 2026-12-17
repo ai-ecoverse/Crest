@@ -43,6 +43,9 @@ struct BrowserTabOrganizationMenuContent: View {
                 organizationAction.copyLinkURL(for: assignment)
             }
             .disabled(!context.isCurrent(sourceAssignment))
+            #if SLICCY
+                SliccySendToMacMenu(browser: browser, tab: tab)
+            #endif
 
             Divider()
         }
