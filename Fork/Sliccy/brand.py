@@ -65,6 +65,8 @@ REPLACED = {
         "7f0f87e9baecc1559219fbf23c94eea89177d7cd2101408d63dca2e3dcec3094",
     "CrestMobile/Features/Settings/BrowserPlatformAppIconSettingsSection.swift":
         "d4862cf7ad784fea45497cc71ef49c32ebff0d4bb096febd8c0587cb977b6cd4",
+    "CrestShared/Application/ProductIdentity.swift":
+        "a43c812be3c974a4959527b45a80bf2fbe43fb018f0526c5c8291c2e6710f5ad",
 }
 
 
