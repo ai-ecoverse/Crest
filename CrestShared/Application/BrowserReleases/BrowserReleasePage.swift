@@ -1,9 +1,8 @@
 import Foundation
 
-/// A release's page on Crest's site, which lists everything that changed in
-/// it, at `/releases/<platform>/<channel>/<version>/`. The site sends the
-/// address of a version without a page of its own to the release that holds
-/// it, so every version Crest names opens a page.
+/// What's New for a release. Crest links each release to its own page on
+/// Crest's site; this fork's browser links every release to SLICC's site,
+/// which tells what changed, so the version and channel name no page.
 struct BrowserReleasePage: Equatable, Sendable {
     // MARK: - Types
 
@@ -24,7 +23,7 @@ struct BrowserReleasePage: Equatable, Sendable {
     // MARK: - Static Variables
 
     private static let releases: URL = {
-        guard let url = URL(string: "https://crestbrowser.com/releases") else {
+        guard let url = URL(string: "https://www.sliccy.com") else {
             preconditionFailure("Invalid release notes address")
         }
         return url
@@ -35,9 +34,9 @@ struct BrowserReleasePage: Equatable, Sendable {
     let version: String
     let channel: Channel
 
-    var url: URL {
-        Self.releases.appending(components: channel.platform, channel.name, version, directoryHint: .isDirectory)
-    }
+    /// SLICC's site, which this fork's browser links to for what's new
+    /// rather than to Crest's release pages.
+    var url: URL { Self.releases }
 
     // MARK: - Actions - This Build
 

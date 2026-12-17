@@ -23,7 +23,7 @@ internal sealed class AboutSettingsPage() : SettingsPageDescription(Sections) {
                 _ => new SettingsImmediateCommit(new OpenSupportLink(SupportLink.Issues))),
             new LinkRowDescription(SettingsItem.ViewRoadmap,
                 _ => new SettingsImmediateCommit(new OpenSupportLink(SupportLink.Roadmap)))
-        ], footnotes: [SettingsFootnote.RedditIsPublic])
+        ])
     ];
 
     #endregion

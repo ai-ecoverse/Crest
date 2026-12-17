@@ -7,16 +7,18 @@ namespace CrestCore.Contracts;
 public sealed class SupportLink {
     #region Static Variables
 
-    /// The community forum where people share feedback on Crest.
-    public static readonly SupportLink Feedback = new(name: "feedback", url: "https://www.reddit.com/r/CrestBrowser");
+    /// SLICC's site, where every community and support link goes.
+    private const string SliccSite = "https://www.sliccy.com";
 
-    /// The issue tracker where people report problems with Crest.
-    public static readonly SupportLink Issues = new(name: "issues",
-        url: "https://github.com/crest-browser/Crest/issues/new/choose");
+    /// Where people share feedback: SLICC's site, which this fork's browser
+    /// is built for.
+    public static readonly SupportLink Feedback = new(name: "feedback", url: SliccSite);
 
-    /// The public roadmap of planned Crest work.
-    public static readonly SupportLink Roadmap = new(name: "roadmap",
-        url: "https://github.com/orgs/crest-browser/projects/1");
+    /// Where people report problems: SLICC's site.
+    public static readonly SupportLink Issues = new(name: "issues", url: SliccSite);
+
+    /// Where the plans for SLICC are: SLICC's site.
+    public static readonly SupportLink Roadmap = new(name: "roadmap", url: SliccSite);
 
     public static IReadOnlyList<SupportLink> All { get; } = [Feedback, Issues, Roadmap];
 

@@ -6,7 +6,7 @@ import { WireReader, WireWriter } from "./wire";
 import { type PluralForms, TextFormat } from "./TextFormat";
 
 /** SHA-256 of the canonical contract schema, which the core refuses any other than. */
-export const fingerprint = Uint8Array.of(0x7c, 0x58, 0x15, 0x9d, 0x81, 0x8a, 0x1d, 0xa8, 0xa0, 0x9b, 0xb3, 0x9e, 0x86, 0xfd, 0x47, 0x51, 0x6b, 0x74, 0x67, 0xa5, 0x3a, 0x4e, 0xb2, 0xf0, 0x9d, 0x8b, 0xb7, 0x13, 0xf3, 0x7e, 0xb2, 0xec);
+export const fingerprint = Uint8Array.of(0x43, 0xc7, 0x1a, 0x4d, 0x85, 0x7a, 0x69, 0x4f, 0x5c, 0x18, 0x24, 0xc0, 0xa0, 0xdd, 0x9d, 0xe2, 0x0b, 0xe0, 0x5f, 0x04, 0x16, 0x1a, 0xd1, 0xea, 0x6d, 0xeb, 0x61, 0x41, 0x15, 0xaf, 0xe3, 0x3a);
 /** SHA-256 of the engine contract alone, which an engine binding registers with. */
 export const engineFingerprint = Uint8Array.of(0x3c, 0x3e, 0xc9, 0xdb, 0x21, 0xb7, 0x16, 0x8a, 0x82, 0xa3, 0x1e, 0x19, 0xb5, 0xc3, 0xfa, 0xb2, 0xdd, 0x66, 0x25, 0x1a, 0x2a, 0xf4, 0xc1, 0x83, 0x3d, 0xfc, 0x66, 0xac, 0x0b, 0x80, 0x73, 0x42);
 
@@ -7988,7 +7988,7 @@ const SettingsItem_LinkRoutes: SettingsItem = Object.freeze({ tag: 42, name: "li
 const SettingsItem_AppIdentity: SettingsItem = Object.freeze({ tag: 43, name: "appIdentity", title: "Crest Browser", subtitle: null, accessibilityIdentifier: null });
 const SettingsItem_SoftwareUpdates: SettingsItem = Object.freeze({ tag: 44, name: "softwareUpdates", title: "Software updates", subtitle: null, accessibilityIdentifier: null });
 const SettingsItem_ReleaseNotes: SettingsItem = Object.freeze({ tag: 45, name: "releaseNotes", title: "What's New", subtitle: null, accessibilityIdentifier: "about-whats-new-link" });
-const SettingsItem_ShareFeedback: SettingsItem = Object.freeze({ tag: 46, name: "shareFeedback", title: "Share Feedback on r/CrestBrowser", subtitle: null, accessibilityIdentifier: "about-feedback-link" });
+const SettingsItem_ShareFeedback: SettingsItem = Object.freeze({ tag: 46, name: "shareFeedback", title: "Share Feedback", subtitle: null, accessibilityIdentifier: "about-feedback-link" });
 const SettingsItem_ReportIssue: SettingsItem = Object.freeze({ tag: 47, name: "reportIssue", title: "Report an Issue", subtitle: null, accessibilityIdentifier: "about-issues-link" });
 const SettingsItem_ViewRoadmap: SettingsItem = Object.freeze({ tag: 48, name: "viewRoadmap", title: "View the Roadmap", subtitle: null, accessibilityIdentifier: "about-roadmap-link" });
 const SettingsItem_RerunOnboarding: SettingsItem = Object.freeze({ tag: 49, name: "rerunOnboarding", title: "Rerun onboarding", subtitle: null, accessibilityIdentifier: null });
@@ -10627,9 +10627,9 @@ export interface SupportLink {
     readonly url: string;
 }
 
-const SupportLink_Feedback: SupportLink = Object.freeze({ tag: 0, name: "feedback", url: "https://www.reddit.com/r/CrestBrowser" });
-const SupportLink_Issues: SupportLink = Object.freeze({ tag: 1, name: "issues", url: "https://github.com/crest-browser/Crest/issues/new/choose" });
-const SupportLink_Roadmap: SupportLink = Object.freeze({ tag: 2, name: "roadmap", url: "https://github.com/orgs/crest-browser/projects/1" });
+const SupportLink_Feedback: SupportLink = Object.freeze({ tag: 0, name: "feedback", url: "https://www.sliccy.com" });
+const SupportLink_Issues: SupportLink = Object.freeze({ tag: 1, name: "issues", url: "https://www.sliccy.com" });
+const SupportLink_Roadmap: SupportLink = Object.freeze({ tag: 2, name: "roadmap", url: "https://www.sliccy.com" });
 export const SupportLink = Object.freeze({
     feedback: SupportLink_Feedback,
     issues: SupportLink_Issues,

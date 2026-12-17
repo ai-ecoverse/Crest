@@ -26,8 +26,7 @@ public sealed partial class BrowserContractsTests {
         Assert.Equal(new SettingsSurfaceControl(SettingsSurface.SoftwareUpdates),
             Row(about, SettingsItem.SoftwareUpdates).Control);
         Assert.Equal(new SettingsSurfaceControl(SettingsSurface.ReleaseNotes), Row(about, SettingsItem.ReleaseNotes).Control);
-        Assert.Equal(new SettingsFootnoteText(SettingsFootnote.RedditIsPublic),
-            Section(about, SettingsSection.CommunityAndSupport).Footer);
+        Assert.Null(Section(about, SettingsSection.CommunityAndSupport).Footer);
     }
 
     [Fact]
@@ -41,8 +40,7 @@ public sealed partial class BrowserContractsTests {
             (SettingsSection.CommunityAndSupport,
                 [SettingsItem.ShareFeedback, SettingsItem.ReportIssue, SettingsItem.ViewRoadmap])
         ], about);
-        Assert.Equal(new SettingsFootnoteText(SettingsFootnote.RedditIsPublic),
-            Section(about, SettingsSection.CommunityAndSupport).Footer);
+        Assert.Null(Section(about, SettingsSection.CommunityAndSupport).Footer);
     }
 
     [Fact]
@@ -57,8 +55,7 @@ public sealed partial class BrowserContractsTests {
             (SettingsSection.CommunityAndSupport,
                 [SettingsItem.ShareFeedback, SettingsItem.ReportIssue, SettingsItem.ViewRoadmap])
         ], about);
-        Assert.Equal(new SettingsFootnoteText(SettingsFootnote.RedditIsPublic),
-            Section(about, SettingsSection.CommunityAndSupport).Footer);
+        Assert.Null(Section(about, SettingsSection.CommunityAndSupport).Footer);
     }
 
     #endregion
@@ -148,9 +145,7 @@ public sealed partial class BrowserContractsTests {
             Assert.Equal(new PlatformActionRequested(WindowId: null, new OpenWebLink(link.Url)), requested);
         }
 
-        Assert.Equal("https://www.reddit.com/r/CrestBrowser", SupportLink.Feedback.Url);
-        Assert.Equal("https://github.com/crest-browser/Crest/issues/new/choose", SupportLink.Issues.Url);
-        Assert.Equal("https://github.com/orgs/crest-browser/projects/1", SupportLink.Roadmap.Url);
+        Assert.All(SupportLink.All, link => Assert.Equal("https://www.sliccy.com", link.Url));
     }
 
     [Fact]

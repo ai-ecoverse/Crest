@@ -37165,7 +37165,7 @@ struct SettingsItem: Hashable, Sendable {
     static let shareFeedback = SettingsItem(
         tag: 46,
         name: "shareFeedback",
-        title: LocalizedStringResource("Share Feedback on r/CrestBrowser"),
+        title: LocalizedStringResource("Share Feedback"),
         subtitle: nil,
         accessibilityIdentifier: "about-feedback-link"
     )
@@ -50802,13 +50802,9 @@ struct SupportLink: Hashable, Sendable {
         facts = Facts(name: name, url: url)
     }
 
-    static let feedback = SupportLink(tag: 0, name: "feedback", url: "https://www.reddit.com/r/CrestBrowser")
-    static let issues = SupportLink(
-        tag: 1,
-        name: "issues",
-        url: "https://github.com/crest-browser/Crest/issues/new/choose"
-    )
-    static let roadmap = SupportLink(tag: 2, name: "roadmap", url: "https://github.com/orgs/crest-browser/projects/1")
+    static let feedback = SupportLink(tag: 0, name: "feedback", url: "https://www.sliccy.com")
+    static let issues = SupportLink(tag: 1, name: "issues", url: "https://www.sliccy.com")
+    static let roadmap = SupportLink(tag: 2, name: "roadmap", url: "https://www.sliccy.com")
 
     static let all: [SupportLink] = [feedback, issues, roadmap]
 

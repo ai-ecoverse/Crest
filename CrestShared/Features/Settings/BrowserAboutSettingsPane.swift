@@ -22,12 +22,12 @@ struct BrowserAboutSettingsPane: View {
 
     private func supportLink(_ item: SettingsItem, title: String) -> SupportLinkRow? {
         let links: [SettingsItem: (SupportLink, String)] = [
-            .shareFeedback: (.feedback, "AboutReddit"),
-            .reportIssue: (.issues, "AboutGitHub"),
-            .viewRoadmap: (.roadmap, "AboutGitHub"),
+            .shareFeedback: (.feedback, "bubble.left.and.bubble.right"),
+            .reportIssue: (.issues, "exclamationmark.bubble"),
+            .viewRoadmap: (.roadmap, "map"),
         ]
-        guard let (link, imageName) = links[item], let url = URL(string: link.url) else { return nil }
-        return SupportLinkRow(url: url, title: title, imageName: imageName)
+        guard let (link, symbol) = links[item], let url = URL(string: link.url) else { return nil }
+        return SupportLinkRow(url: url, title: title, systemImage: symbol)
     }
 }
 
@@ -37,13 +37,13 @@ extension BrowserAboutSettingsPane {
 
         let url: URL
         let title: String
-        let imageName: String
+        let systemImage: String
 
         // MARK: - Actions - Drawing
 
         var body: some View {
             Link(destination: url) {
-                BrowserAboutLinkLabel(title: Text(title), icon: Image(imageName).renderingMode(.original).resizable())
+                BrowserAboutLinkLabel(title: Text(title), icon: Image(systemName: systemImage).resizable())
             }
             .buttonStyle(.plain)
         }

@@ -157,15 +157,15 @@ public sealed class SettingsItem {
     public static readonly SettingsItem ReleaseNotes = new(name: "releaseNotes", title: "What's New",
         accessibilityIdentifier: "about-whats-new-link");
 
-    /// The link to Crest's Reddit community.
-    public static readonly SettingsItem ShareFeedback = new(name: "shareFeedback", title: "Share Feedback on r/CrestBrowser",
+    /// The link to share feedback.
+    public static readonly SettingsItem ShareFeedback = new(name: "shareFeedback", title: "Share Feedback",
         accessibilityIdentifier: "about-feedback-link");
 
-    /// The link to Crest's issue tracker.
+    /// The link to report an issue.
     public static readonly SettingsItem ReportIssue = new(name: "reportIssue", title: "Report an Issue",
         accessibilityIdentifier: "about-issues-link");
 
-    /// The link to Crest's public roadmap.
+    /// The link to the roadmap.
     public static readonly SettingsItem ViewRoadmap = new(name: "viewRoadmap", title: "View the Roadmap",
         accessibilityIdentifier: "about-roadmap-link");
 
